@@ -1,0 +1,15 @@
+# Birdcoder Container Runtime Template (cloud.production)
+# Mounted path: /etc/sdkwork/birdcoder/gateway.toml
+
+[server]
+bind_address = "0.0.0.0:3900"
+lifecycle_environment = "production"
+deployment_profile = "cloud"
+trust_reverse_proxy = true
+
+[database]
+postgres_url_env = "BIRDCODER_POSTGRES_URL"
+
+[redis]
+url_env = "BIRDCODER_REDIS_URL"
+key_prefix = "bc:cloud:prod:"

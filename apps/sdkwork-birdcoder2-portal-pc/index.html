@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Birdcoder — Multi-Agent Software Engineering Platform</title>
+    <meta
+      name="description"
+      content="Orchestrate Codex, Claude Code, and OpenCode in parallel Git worktrees and cloud sandboxes. One engineering agent across Desktop, CLI, IDE, Cloud, and Mobile with 60+ foundation models."
+    />
+    <meta property="og:title" content="Birdcoder — Multi-Agent Software Engineering Platform" />
+    <meta
+      property="og:description"
+      content="Orchestrate Codex, Claude Code, and OpenCode in parallel Git worktrees and cloud sandboxes across Desktop, CLI, IDE, Cloud, and Mobile."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('birdcoder_theme') || 'dark';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = theme === 'dark' || (theme === 'system' && prefersDark) ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.classList.toggle('dark', resolved === 'dark');
+          root.style.colorScheme = resolved;
+          var locale = localStorage.getItem('birdcoder_locale');
+          if (locale) {
+            root.lang = locale;
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-white text-[#0B1B36] dark:bg-[#060D1A] dark:text-[#EFF6FF] antialiased selection:bg-[#2563EB] selection:text-white dark:selection:bg-[#3B82F6] dark:selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

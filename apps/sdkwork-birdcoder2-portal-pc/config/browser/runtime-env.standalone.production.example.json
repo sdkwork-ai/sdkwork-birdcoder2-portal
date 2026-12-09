@@ -1,0 +1,13 @@
+{
+  "applicationCode": "birdcoder",
+  "deploymentProfile": "standalone",
+  "lifecycleEnvironment": "production",
+  "profileId": "standalone.production",
+  "runtimeTarget": "browser",
+  "sdkBaseUrls": {
+    "appApiBaseUrl": "/",
+    "iamBaseUrl": "/",
+    "marketplaceApiBaseUrl": "/"
+  },
+  "onlineExperienceUrl": "https://chat.birdcoder.com"
+}

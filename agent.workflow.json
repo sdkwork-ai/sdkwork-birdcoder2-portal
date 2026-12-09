@@ -1,0 +1,46 @@
+{
+  "$schema": "../sdkwork-github-workflow/schemas/agent-workflow.schema.json",
+  "schemaVersion": "2026-06-06.agent.workflow.v1",
+  "app": {
+    "id": "sdkwork-birdcoder2-portal",
+    "name": "sdkwork-birdcoder2-portal",
+    "repository": "sdkwork-ai/sdkwork-birdcoder2-portal",
+    "sourcePath": ".",
+    "configPath": "apps/sdkwork-birdcoder2-portal-pc/agent.app.config.json"
+  },
+  "release": {
+    "artifactPrefix": "sdkwork-birdcoder2-portal",
+    "defaultVersion": "0.1.0"
+  },
+  "dependencies": [],
+  "toolchains": {},
+  "lifecycle": {
+    "install": "pnpm install --frozen-lockfile"
+  },
+  "targets": [
+    {
+      "id": "web-universal-dual-browser-zip",
+      "packageId": "web-universal-dual-browser-zip",
+      "profileBinding": "runtime-configurable",
+      "supportedDeploymentProfiles": [
+        "standalone",
+        "cloud"
+      ],
+      "defaultDeploymentProfile": "standalone",
+      "runtimeTarget": "browser",
+      "profile": "browser",
+      "platform": "web",
+      "architecture": "universal",
+      "formats": [
+        "zip"
+      ],
+      "runner": "ubuntu-24.04",
+      "outputGlobs": [
+        "apps/sdkwork-birdcoder2-portal-pc/dist/standalone/prod/**"
+      ]
+    }
+  ],
+  "security": {},
+  "publish": {},
+  "deployments": []
+}

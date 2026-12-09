@@ -1,0 +1,42 @@
+{
+  "specVersion": "1.2",
+  "applicationCode": "birdcoder",
+  "pcRoot": "sdkwork-birdcoder-pc",
+  "tabletHost": "sdkwork-birdcoder-pc-tauri",
+  "tabletArchitecture": "tauri",
+  "targets": ["tablet-ipados", "tablet-android"],
+  "windowClasses": {
+    "compact": { "minWidthPx": 0, "maxWidthPx": 599, "layoutMode": "single-pane" },
+    "medium": { "minWidthPx": 600, "maxWidthPx": 1023, "layoutMode": "nav-rail-split" },
+    "expanded": { "minWidthPx": 1024, "maxWidthPx": 99999, "layoutMode": "sidebar-master-detail" }
+  },
+  "adaptationRules": {
+    "masterDetailSplit": true,
+    "resizablePanels": true,
+    "navigationRailOnMedium": true,
+    "safeAreaInsets": true,
+    "pointerTouchStylusParity": true,
+    "keyboardShortcuts": true,
+    "minimumTouchTargetPx": 44,
+    "sharedRendererWithWebAndDesktop": true,
+    "sharedRouteOwnership": true,
+    "prohibitPhoneOnlyH5Refactor": true
+  },
+  "packaging": {
+    "ipados": {
+      "buildHost": "macos",
+      "bundleId": "com.birdcoder.pc.ipad",
+      "minOsVersion": "16.0",
+      "outputs": ["ipa"],
+      "distribution": ["TestFlight", "App Store", "Enterprise MDM"]
+    },
+    "android": {
+      "packageName": "com.birdcoder.pc.tablet",
+      "minSdk": 26,
+      "targetSdk": 35,
+      "abis": ["arm64-v8a", "x86_64"],
+      "outputs": ["apk", "aab"],
+      "largeScreenManifest": true
+    }
+  }
+}

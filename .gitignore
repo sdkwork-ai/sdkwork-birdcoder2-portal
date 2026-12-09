@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output. A bare `dist/` is never a publish target: browser builds emit
+# `dist/<deployment-profile>/<envAlias>/` (APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md section 2.1).
+dist/
+
+# Materialized deploy-time runtime document. `etc/browser/` is the authored
+# source; `public/runtime-env.json` is regenerated per build.
+apps/*/public/runtime-env.json
+
+# Host-local config carriers (APP_PC_ARCHITECTURE_SPEC.md section 2.1).
+.env.local
+.env.*.local
+.env.release.local
+config/host/postgres.env
+config/*.local.toml
+apps/*/config/*.local.toml
+
+# Local/private workspace state (SDKWORK_WORKSPACE_SPEC.md section 1).
+.sdkwork/local/
+.sdkwork/tmp/
+.sdkwork/cache/
+.sdkwork/secrets/
+
+# Tool caches and scratch
+.vite/
+*.tsbuildinfo
+coverage/
+.turbo/
+
+# Scratch and tool-generated workspace artifacts that are never repository
+# content (SDKWORK_WORKSPACE_SPEC.md section 1).
+.aistudio/
+apps/*/.aistudio/
+
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

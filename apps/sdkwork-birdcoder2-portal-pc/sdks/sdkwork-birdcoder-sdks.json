@@ -1,0 +1,38 @@
+{
+  "applicationCode": "birdcoder",
+  "families": [
+    {
+      "id": "birdcoder-app-sdk",
+      "surface": "app",
+      "basePath": "/app/v3/api",
+      "ownerPackage": "@sdkwork/birdcoder-pc-core",
+      "allowedConsumers": [
+        "@sdkwork/birdcoder-pc-shell",
+        "@sdkwork/birdcoder-pc-workbench",
+        "@sdkwork/birdcoder-pc-marketplace",
+        "@sdkwork/birdcoder-pc-capabilities",
+        "@sdkwork/birdcoder-pc-console-core",
+        "@sdkwork/birdcoder-pc-console-shell",
+        "@sdkwork/birdcoder-pc-console-workspace"
+      ]
+    },
+    {
+      "id": "appbase-iam-app-sdk",
+      "surface": "app",
+      "basePath": "/app/v3/api/iam",
+      "ownerPackage": "@sdkwork/birdcoder-pc-core",
+      "allowedConsumers": ["src/bootstrap", "@sdkwork/birdcoder-pc-shell", "@sdkwork/birdcoder-pc-console-core"]
+    },
+    {
+      "id": "birdcoder-backend-sdk",
+      "surface": "backend-admin",
+      "basePath": "/backend/v3/api",
+      "ownerPackage": "@sdkwork/birdcoder-pc-admin-core",
+      "allowedConsumers": [
+        "@sdkwork/birdcoder-pc-admin-core",
+        "@sdkwork/birdcoder-pc-admin-shell",
+        "@sdkwork/birdcoder-pc-admin-operations"
+      ]
+    }
+  ]
+}

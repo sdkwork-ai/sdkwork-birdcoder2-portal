@@ -1,0 +1,45 @@
+{
+  "standard": "PC Application Architecture Standard",
+  "version": "1.2",
+  "applicationCode": "birdcoder",
+  "rootPackage": "sdkwork-birdcoder-pc",
+  "packages": {
+    "infrastructure": [
+      "@sdkwork/birdcoder-pc-core",
+      "@sdkwork/birdcoder-pc-commons",
+      "@sdkwork/birdcoder-pc-shell"
+    ],
+    "app": [
+      "@sdkwork/birdcoder-pc-workbench",
+      "@sdkwork/birdcoder-pc-postman",
+      "@sdkwork/birdcoder-pc-marketplace",
+      "@sdkwork/birdcoder-pc-capabilities"
+    ],
+    "console": [
+      "@sdkwork/birdcoder-pc-console-core",
+      "@sdkwork/birdcoder-pc-console-shell",
+      "@sdkwork/birdcoder-pc-console-workspace"
+    ],
+    "admin": [
+      "@sdkwork/birdcoder-pc-admin-core",
+      "@sdkwork/birdcoder-pc-admin-shell",
+      "@sdkwork/birdcoder-pc-admin-operations"
+    ],
+    "hosts": [
+      "@sdkwork/birdcoder-pc-tauri",
+      "@sdkwork/birdcoder-pc-electron",
+      "@sdkwork/birdcoder-pc-capacitor"
+    ]
+  },
+  "surfacePrefixes": {
+    "app": "/",
+    "console": "#/console/*",
+    "admin": "#/admin/*"
+  },
+  "boundaryRules": {
+    "pcCoreAllowsBackendSdk": false,
+    "allowVitePackageAliases": false,
+    "requirePackageSourceExports": true,
+    "requireSingleGlobalTokenManager": true
+  }
+}

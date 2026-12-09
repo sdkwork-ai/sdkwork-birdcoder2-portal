@@ -1,0 +1,8 @@
+{
+  "identifier": "com.birdcoder.pc.tablet",
+  "bundle": {
+    "android": {
+      "minSdkVersion": 26
+    }
+  }
+}

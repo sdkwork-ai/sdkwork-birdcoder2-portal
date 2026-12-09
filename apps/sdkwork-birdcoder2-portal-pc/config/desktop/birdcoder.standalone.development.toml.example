@@ -1,0 +1,16 @@
+# Birdcoder Desktop User Runtime Template (standalone.development)
+# Installed location: ~/.sdkwork/birdcoder/config/birdcoder.toml
+
+[runtime]
+application_code = "birdcoder"
+lifecycle_environment = "development"
+deployment_profile = "standalone"
+runtime_target = "desktop"
+
+[storage]
+client_sqlite_path = "~/.sdkwork/birdcoder/data/birdcoder-local.db"
+secure_storage_provider = "os-keychain"
+
+[gateway]
+local_service_enabled = true
+app_api_base_url = "http://127.0.0.1:3900"

@@ -1,0 +1,285 @@
+@import "tailwindcss";
+@source "../packages/*/src";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+    font-family: var(--font-sans);
+    color: var(--bc-light-ink, #0b1b36);
+    background-color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    color: var(--bc-dark-ink, #eff6ff);
+    background-color: var(--bc-dark-bg, #060d1a);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-reveal {
+  animation: panelReveal 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle custom scrollbars inside code/diff mockups */
+.codex-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.codex-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.codex-scroll::-webkit-scrollbar-thumb {
+  background: var(--bc-scrollbar-thumb, rgba(59, 130, 246, 0.32));
+  border-radius: 9999px;
+}
+.codex-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--bc-primary, rgba(59, 130, 246, 0.55));
+}
+
+/* ========================================================================
+ * Flexible Theme Accent Overrides (applied when data-accent != "tech-blue")
+ * Keeps Tech Blue pixel-identical by default while dynamically re-skinning
+ * light/dark primary buttons, badges, tonal surfaces, and ink colors.
+ * ======================================================================== */
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#2563EB\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#3B6EE8\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#2563EB\]:hover {
+  background-color: var(--bc-primary);
+}
+
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#1D4ED8\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#1D4ED8\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#1E40AF\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#0B1B36\] {
+  background-color: var(--bc-primary-hover);
+}
+
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#162C54\]:hover {
+  background-color: var(--bc-primary);
+}
+
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#2563EB\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#1D4ED8\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#0284C7\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#1E3A8A\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:text-\[\#2563EB\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:text-\[\#1D4ED8\]:hover {
+  color: var(--bc-accent-text);
+}
+
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#0B1B36\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#173056\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#1E3A5F\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:text-\[\#0B1B36\]:hover {
+  color: var(--bc-light-ink);
+}
+
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#4B6488\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#5D7599\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .text-\[\#7A91B5\] {
+  color: var(--bc-light-muted);
+}
+
+/* Light-mode soft tinted containers */
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#F3F7FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#F4F8FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#F5F9FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#F5F9FF\]\/95,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#F6F9FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#F7FAFF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#EFF5FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#EEF4FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#EBF2FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#F3F7FF\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#EFF5FF\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#EBF2FF\]:hover {
+  background-color: var(--bc-tint-subtle);
+}
+
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E8F0FE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E7F0FF\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E6EFFD\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E5EFFE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E5EEFE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E5EEFD\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E4EEFE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E4EEFE\]\/70,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E2ECFE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#E1ECFE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#DCE8FE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#D8E7FE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#DBEAFE\],
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#E6EFFD\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#E5EEFE\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#E4EEFE\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#E2ECFE\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#E1ECFE\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#DCE8FE\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#DFEAFE\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#D5E5FD\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#D3E3FD\]:hover {
+  background-color: var(--bc-tint-soft);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .bg-\[\#2563EB\]:not([class*="dark:bg-"]) {
+  background-color: var(--bc-primary);
+}
+html.dark[data-accent]:not([data-accent="tech-blue"]) .hover\:bg-\[\#1D4ED8\]:not([class*="dark:hover:bg-"]):hover {
+  background-color: var(--bc-primary-hover);
+}
+html.dark[data-accent]:not([data-accent="tech-blue"]) .text-\[\#2563EB\]:not([class*="dark:text-"]) {
+  color: var(--bc-dark-accent);
+}
+
+
+/* Dark-mode surfaces & accents */
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#060D1A\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#060D1A\]\/95,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#081224\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#091326\]\/95,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#091428\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#091529\]\/85,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0A1428\] {
+  background-color: var(--bc-dark-bg);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0B172E\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0D192E\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0D1A30\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0D1A33\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0E1C36\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0E1C36\]\/80,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0E1E3A\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0F1E3A\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#0F1F3D\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#101F3A\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#10203D\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#10203D\]\/85 {
+  background-color: var(--bc-dark-surface-1);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#122241\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#122241\]\/70,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#122343\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#132445\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#132547\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#13264B\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#13294E\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#13294F\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#142647\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#142A52\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#162B52\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#172B52\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#172C52\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#172D56\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#172F59\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#182E57\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#193059\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#1B335E\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#1B3766\] {
+  background-color: var(--bc-dark-surface-2);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#0E1E3A\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#10203E\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#142647\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#15284B\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#15294C\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#162B52\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#162C54\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#172F59\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#19305A\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1A315B\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1A3361\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1B335E\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1C3666\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1D386A\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1E3B70\]:hover,
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#203D72\]:hover {
+  background-color: var(--bc-dark-surface-3);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#2563EB\] {
+  background-color: var(--bc-primary);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#1D4ED8\]:hover {
+  background-color: var(--bc-primary-hover);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:bg-\[\#38BDF8\] {
+  background-color: var(--bc-dark-accent);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:bg-\[\#7DD3FC\]:hover {
+  background-color: var(--bc-dark-accent-soft);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#38BDF8\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#60A5FA\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#7DD3FC\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:hover\:text-\[\#60A5FA\]:hover {
+  color: var(--bc-dark-accent);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#93ACD3\] {
+  color: var(--bc-dark-muted);
+}
+
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#E2ECFF\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#EFF6FF\],
+html.dark[data-accent]:not([data-accent="tech-blue"]) .dark\:text-\[\#CFE1FF\] {
+  color: var(--bc-dark-ink);
+}
+
+html[data-accent]:not([data-accent="tech-blue"]) .text-\[\#38BDF8\],
+html[data-accent]:not([data-accent="tech-blue"]) .text-\[\#60A5FA\],
+html[data-accent]:not([data-accent="tech-blue"]) .text-\[\#4F8BFF\],
+html[data-accent]:not([data-accent="tech-blue"]) .text-\[\#7DD3FC\],
+html[data-accent]:not([data-accent="tech-blue"]) .text-\[\#93C5FD\] {
+  color: var(--bc-dark-accent);
+}

@@ -1,0 +1,40 @@
+{
+  "applicationCode": "birdcoder",
+  "rootName": "sdkwork-birdcoder-pc",
+  "version": "1.2.0",
+  "architectures": {
+    "web": {
+      "entry": "src/main.tsx",
+      "buildOutDir": "dist"
+    },
+    "desktop": {
+      "primaryHost": "@sdkwork/birdcoder-pc-tauri",
+      "optionalHosts": [
+        "@sdkwork/birdcoder-pc-electron",
+        "@sdkwork/birdcoder-pc-capacitor"
+      ]
+    },
+    "tablet": {
+      "host": "@sdkwork/birdcoder-pc-tauri",
+      "targets": ["tablet-ipados", "tablet-android"],
+      "adaptationSpec": "specs/tablet-adaptation.spec.json"
+    }
+  },
+  "deploymentProfiles": ["standalone", "cloud"],
+  "lifecycleEnvironments": ["development", "test", "staging", "demo", "production"],
+  "surfaces": {
+    "app": "/app",
+    "console": "/console",
+    "admin": "/admin"
+  },
+  "sdkOrigins": {
+    "standalone": "/",
+    "cloud": {
+      "development": "https://api-dev.birdcoder.dev",
+      "test": "https://api-test.birdcoder.dev",
+      "staging": "https://api-staging.birdcoder.dev",
+      "demo": "https://api-demo.birdcoder.dev",
+      "production": "https://api.birdcoder.dev"
+    }
+  }
+}

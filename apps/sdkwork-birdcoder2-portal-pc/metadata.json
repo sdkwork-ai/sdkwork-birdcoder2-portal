@@ -1,0 +1,6 @@
+{
+  "name": "OpenAI Codex",
+  "description": "The same agent everywhere you code. Delegate coding tasks, supervise parallel agents, and ship faster across the Codex app, CLI, IDE, and cloud.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

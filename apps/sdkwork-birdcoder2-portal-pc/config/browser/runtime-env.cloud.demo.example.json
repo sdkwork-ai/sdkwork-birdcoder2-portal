@@ -1,0 +1,13 @@
+{
+  "applicationCode": "birdcoder",
+  "deploymentProfile": "cloud",
+  "lifecycleEnvironment": "demo",
+  "profileId": "cloud.demo",
+  "runtimeTarget": "browser",
+  "sdkBaseUrls": {
+    "appApiBaseUrl": "https://api-demo.birdcoder.dev",
+    "iamBaseUrl": "https://api-demo.birdcoder.dev",
+    "marketplaceApiBaseUrl": "https://api-demo.birdcoder.dev"
+  },
+  "onlineExperienceUrl": "https://chat.birdcoder.com"
+}

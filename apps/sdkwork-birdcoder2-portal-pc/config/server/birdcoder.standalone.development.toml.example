@@ -1,0 +1,15 @@
+# Birdcoder Server Runtime Template (standalone.development)
+# Target path: /etc/sdkwork/birdcoder/gateway.toml
+
+[server]
+bind_address = "127.0.0.1:3900"
+lifecycle_environment = "development"
+deployment_profile = "standalone"
+trust_reverse_proxy = true
+
+[database]
+postgres_url = "postgres://birdcoder:CHANGE_ME@127.0.0.1:5432/birdcoder_dev"
+
+[redis]
+url = "redis://127.0.0.1:6379/0"
+key_prefix = "bc:standalone:dev:"

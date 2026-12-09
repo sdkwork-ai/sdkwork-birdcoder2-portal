@@ -1,0 +1,10 @@
+{
+  "identifier": "default",
+  "description": "Birdcoder default capability set for desktop and tablet surfaces",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title",
+    "core:window:allow-maximize"
+  ]
+}
