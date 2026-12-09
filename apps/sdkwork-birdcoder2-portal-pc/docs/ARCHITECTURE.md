@@ -43,6 +43,16 @@ packages never import `admin-*`, and only `admin-*` references the `/backend/v3/
 Host adapters are selected through `pc-core`'s `HostAdapter` contract; capability packages never touch
 a native global.
 
+Every package owns `specs/component.spec.json` + `specs/README.md` (`COMPONENT_SPEC.md`), declaring its
+layer role, public exports, provided/required ports, and canonical spec links. The three core packages
+(`pc-core`, `pc-console-core`, `pc-admin-core`) also expose the canonical `./sdk`, `./modules`,
+`./host`, `./session`, and `./composition` subpaths; capability packages consume those entrypoints and
+never import another package's `src/**`.
+
+The app-api port still serves local mock data, so the core component contracts declare
+`composition.consumerIntegrationsExempt = true`; wiring generated SDK clients must remove that
+exemption and add `contracts.sdkDependencies`.
+
 ## 4. Build and deployment
 
 | Concern | Value |
@@ -74,3 +84,6 @@ are therefore retained as tracked deviations (details:
    bundle; this root is browser-first.
 2. `src/{components,contexts,data,i18n,utils}` — duplicate copies of modules owned by `packages/`.
 3. `config/` — retired example carriers, never read by a build (see [`../config/README.md`](../config/README.md)).
+4. Authored message copy still uses flat `i18n/*Translations.ts` files instead of
+   `<locale>/<domain>/<capability>/<fragment>.ts` (`I18N_SPEC.md`); the split is a separate reviewed
+   change because it rewrites copy dictionaries.

@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "@sdkwork/birdcoder2-portal-pc-core",
+    "displayName": "SDKWork BirdCoder2 Portal PC Core",
+    "version": "1.0.0",
+    "type": "node-package",
+    "root": "sdkwork-birdcoder2-portal/apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core",
+    "domain": "birdcoder2-portal",
+    "capability": "runtime-core",
+    "surface": "app",
+    "languages": [
+      "typescript"
+    ],
+    "generated": false,
+    "private": true,
+    "status": "active",
+    "manifests": [
+      "package.json",
+      "specs/component.spec.json"
+    ]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component contract and local spec system."
+    },
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Code organization for authored source."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../../../../../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "Canonical naming for the package and its exports."
+    },
+    {
+      "file": "TYPESCRIPT_CODE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/TYPESCRIPT_CODE_SPEC.md",
+      "purpose": "TypeScript language authority."
+    },
+    {
+      "file": "MODULE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/MODULE_SPEC.md",
+      "purpose": "Reusable package contract and dependency direction."
+    },
+    {
+      "file": "APP_PC_ARCHITECTURE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_PC_ARCHITECTURE_SPEC.md",
+      "purpose": "PC package taxonomy, surfaces, and boundaries."
+    },
+    {
+      "file": "APP_SDK_INTEGRATION_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_SDK_INTEGRATION_SPEC.md",
+      "purpose": "SDK client injection at the app boundary."
+    },
+    {
+      "file": "SDK_SPEC.md",
+      "path": "../../../../../sdkwork-specs/SDK_SPEC.md",
+      "purpose": "SDK ownership and surface prefixes."
+    },
+    {
+      "file": "I18N_SPEC.md",
+      "path": "../../../../../sdkwork-specs/I18N_SPEC.md",
+      "purpose": "Authored message copy and locale layout."
+    }
+  ],
+  "contracts": {
+    "layerRole": "frontend-core",
+    "publicExports": [
+      ".",
+      "./sdk",
+      "./modules",
+      "./host",
+      "./session",
+      "./composition"
+    ],
+    "providedPorts": [
+      {
+        "name": "portalAppRuntimeConfig",
+        "export": "."
+      },
+      {
+        "name": "portalAppSdkPort",
+        "export": "./sdk"
+      },
+      {
+        "name": "portalModuleRegistry",
+        "export": "./modules"
+      },
+      {
+        "name": "portalHostAdapter",
+        "export": "./host"
+      },
+      {
+        "name": "portalSession",
+        "export": "./session"
+      },
+      {
+        "name": "portalComposition",
+        "export": "./composition"
+      }
+    ],
+    "requiredPorts": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "permissionComposition": {
+      "inheritFrom": "agent.app.config.json#backend.accessTokenPermissionScope",
+      "note": "The app root manifest owns the permission composition; this package consumes the global token manager."
+    },
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": [
+      "appApiBaseUrl",
+      "iamBaseUrl",
+      "marketplaceApiBaseUrl",
+      "deploymentProfile",
+      "lifecycleEnvironment",
+      "profileId",
+      "runtimeTarget"
+    ]
+  },
+  "integration": {
+    "authority": "Root SDKWork specs remain authoritative.",
+    "dependencyPolicy": "Consumers depend on the declared public exports and provided ports, never on private src paths.",
+    "sdkPolicy": "Only this package constructs the app-api SDK port; bootstrap supplies the global token manager."
+  },
+  "verification": {
+    "commands": [
+      "pnpm --filter @sdkwork/birdcoder2-portal-pc typecheck",
+      "node apps/sdkwork-birdcoder2-portal-pc/scripts/verify-pc-architecture.mjs --root apps/sdkwork-birdcoder2-portal-pc"
+    ]
+  },
+  "metadata": {
+    "standardVersion": "2026-07-28",
+    "runtimeFamily": "web"
+  },
+  "composition": {
+    "consumerIntegrationsExempt": true,
+    "reason": "The portal renderer currently resolves mock app-api data locally: no dependency SDK family is composed yet. Remove this exemption when generated SDK clients are wired through this core package."
+  }
+}

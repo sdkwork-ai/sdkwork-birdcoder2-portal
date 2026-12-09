@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "@sdkwork/birdcoder2-portal-pc-shell",
+    "displayName": "SDKWork BirdCoder2 Portal PC Shell",
+    "version": "1.2.0",
+    "type": "react-package",
+    "root": "sdkwork-birdcoder2-portal/apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-shell",
+    "domain": "birdcoder2-portal",
+    "capability": "shell-layout",
+    "surface": "app",
+    "languages": [
+      "typescript"
+    ],
+    "generated": false,
+    "private": true,
+    "status": "active",
+    "manifests": [
+      "package.json",
+      "specs/component.spec.json"
+    ]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component contract and local spec system."
+    },
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Code organization for authored source."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../../../../../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "Canonical naming for the package and its exports."
+    },
+    {
+      "file": "TYPESCRIPT_CODE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/TYPESCRIPT_CODE_SPEC.md",
+      "purpose": "TypeScript language authority."
+    },
+    {
+      "file": "MODULE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/MODULE_SPEC.md",
+      "purpose": "Reusable package contract and dependency direction."
+    },
+    {
+      "file": "FRONTEND_SPEC.md",
+      "path": "../../../../../sdkwork-specs/FRONTEND_SPEC.md",
+      "purpose": "UI-service-SDK layering and state rules."
+    },
+    {
+      "file": "UI_ARCHITECTURE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/UI_ARCHITECTURE_SPEC.md",
+      "purpose": "UI architecture selection."
+    },
+    {
+      "file": "APP_PC_REACT_UI_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_PC_REACT_UI_SPEC.md",
+      "purpose": "PC React package split and interaction rules."
+    },
+    {
+      "file": "APP_PC_ARCHITECTURE_SPEC.md",
+      "path": "../../../../../sdkwork-specs/APP_PC_ARCHITECTURE_SPEC.md",
+      "purpose": "PC package taxonomy, surfaces, and boundaries."
+    },
+    {
+      "file": "I18N_SPEC.md",
+      "path": "../../../../../sdkwork-specs/I18N_SPEC.md",
+      "purpose": "Authored message copy and locale layout."
+    }
+  ],
+  "contracts": {
+    "layerRole": "frontend-shell",
+    "publicExports": [
+      "."
+    ],
+    "providedPorts": [
+      {
+        "name": "portalShellLayout",
+        "export": "."
+      }
+    ],
+    "requiredPorts": [
+      {
+        "name": "portalAppSdkPort",
+        "export": ".",
+        "provider": "@sdkwork/sdkwork-birdcoder2-portal-pc-core"
+      },
+      {
+        "name": "portalSharedUi",
+        "export": ".",
+        "provider": "@sdkwork/sdkwork-birdcoder2-portal-pc-commons"
+      },
+      {
+        "name": "portalHostAdapter",
+        "export": ".",
+        "provider": "@sdkwork/sdkwork-birdcoder2-portal-pc-core"
+      }
+    ],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "permissionComposition": {},
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": []
+  },
+  "integration": {
+    "authority": "Root SDKWork specs remain authoritative.",
+    "dependencyPolicy": "Consumers depend on the declared public exports and provided ports, never on private src paths.",
+    "sdkPolicy": "No SDK transport is owned here; SDK access arrives through a required port."
+  },
+  "verification": {
+    "commands": [
+      "pnpm --filter @sdkwork/birdcoder2-portal-pc typecheck",
+      "node apps/sdkwork-birdcoder2-portal-pc/scripts/verify-pc-architecture.mjs --root apps/sdkwork-birdcoder2-portal-pc"
+    ]
+  },
+  "metadata": {
+    "standardVersion": "2026-07-28",
+    "runtimeFamily": "web"
+  }
+}

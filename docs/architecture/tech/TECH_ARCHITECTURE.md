@@ -86,6 +86,7 @@ apps/sdkwork-birdcoder2-portal-pc/
     vite-env.d.ts     SDKWORK_RUNTIME_ENV 桥接类型
     bootstrap/        environment / sdkClients / iamRuntime / runtime / routes
   packages/           16 个 workspace 包（core / commons / shell / 能力 / console / admin / 宿主适配器）
+                     每个包自带 specs/component.spec.json + specs/README.md
   tests/              引导层与包边界测试（vitest）
   index.html          先加载 /runtime-env.js，再加载 /src/main.tsx
   vite.config.ts / vitest.config.ts / tsconfig.json
@@ -101,6 +102,21 @@ apps/sdkwork-birdcoder2-portal-pc/
 - `pc-admin-core` 是唯一的 `backend-admin` 边界（`/backend/v3/api`），路由守卫默认拒绝。
 - `int64` 标识在整条链路上保持字符串（`API_SPEC.md` §13.6）。
 - 认证：appbase IAM 提供登录与会话；引导层负责一个全局 TokenManager 绑定到 SDK 端口。
+
+### 5.1 Module specs and composition
+
+每个 workspace 包拥有自己的 `specs/component.spec.json` 与 `specs/README.md`（`COMPONENT_SPEC.md`）：
+`component` 声明包身份与层角色，`contracts` 声明 `publicExports`、`providedPorts`、
+`requiredPorts`、`sdkDependencies` 与 `layerRole`，`canonicalSpecs` 只链接全局规范而不复制其正文。
+
+三个 core 包（`pc-core`、`pc-console-core`、`pc-admin-core`）额外暴露规范要求的子路径导出：
+`./sdk`（HTTP 边界）、`./modules`（模块注册表）、`./host`（宿主契约）、`./session`（会话/令牌）、
+`./composition`（依赖方向声明）。app/console 能力包只依赖这些入口与 `providedPorts`，
+不跨包导入 `src/**`。
+
+当前渲染器的 app-api 端口仍返回本地 mock 数据，因此 core 组件契约声明
+`composition.consumerIntegrationsExempt = true`；接入生成的 app SDK 后必须移除该豁免
+并补 `contracts.sdkDependencies`。
 
 ## 6. Security, Privacy, And Observability
 
@@ -135,6 +151,7 @@ apps/sdkwork-birdcoder2-portal-pc/
 | 运行时配置经 `SDKWORK_RUNTIME_ENV` 桥接 | 与共享 SDK 解析器同一契约，避免构建期注入 | `BROWSER_RUNTIME_ENV_SPEC.md` §4 |
 | 根 `package.json` 依赖 `@sdkwork/sdk-common` | 相对基地址解析与运行时环境桥接由该基础库提供 | `BROWSER_RUNTIME_ENV_SPEC.md` §4-5 |
 | 保留桌面宿主包与 `config/` 旧载体 | 所有者要求对齐期间不删除既有内容 | 应用根 `AGENTS.md` § Known Alignment Debt |
+| 每个包声明 `component.spec.json` 与 core 子路径导出 | 组合式架构要求包契约与稳定入口，而不是跨包 `src` 引用 | 本文件 §5.1、各包 `specs/` |
 
 ## 9. Verification
 
@@ -156,3 +173,16 @@ pnpm build:pc:prod
 | 产物布局 | `check-browser-dist-layout.mjs --root apps/...` |
 | 原生宿主 | `check-client-host-packages.mjs --root apps/...` |
 | 应用根架构 | `apps/.../scripts/verify-pc-architecture.mjs --root apps/...`（16 包，0 违规） |
+
+工作区级组合审计（不在 15 道仓库门禁内，用于跨仓库对齐盘点）：
+
+```bash
+node ../sdkwork-specs/tools/verify-repo.mjs --root .
+node ../sdkwork-specs/tools/check-workspace-member-protocol.mjs --root .
+node ../sdkwork-specs/tools/check-dependency-list-completeness.mjs --root .
+```
+
+现状：`check-workspace-member-protocol` 与 `check-dependency-list-completeness` 通过；
+`verify-repo` 仍报 14 项，全部来自两处已记录偏差 —— 嵌套的
+`apps/sdkwork-birdcoder2-portal-pc/pnpm-workspace.yaml`（2 项，需删除才能消除）与 12 个
+扁平 `i18n/*Translations.ts` 文件（需按 `<locale>/<domain>/<capability>/<fragment>` 重构）。

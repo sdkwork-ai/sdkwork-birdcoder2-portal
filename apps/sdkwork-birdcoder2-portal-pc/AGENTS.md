@@ -131,7 +131,16 @@ deleted while the architecture is aligned. They are tracked deviations, not acce
 3. `config/` — retired example carriers (`*.example.json`, `*.toml.example`) preserved as reference
    material. `etc/` is the only authority; these files are never read by a build.
 4. `pnpm-workspace.yaml` in this root — the repository root owns the single pnpm workspace; this file
-   is inert (pnpm warns that its settings do not apply).
+   is inert (pnpm warns that its settings do not apply) and `verify-repo.mjs` reports it twice.
+5. Authored message copy under `src/i18n/` and the package `i18n/` directories is still a flat
+   `<name>Translations.ts` layout. `I18N_SPEC.md` requires
+   `<locale>/<domain>/<capability>/<fragment>.ts`; the migration splits the existing dictionaries
+   without changing their exported shape, so it lands as its own reviewed change rather than inside
+   a structural alignment pass. `verify-repo.mjs` reports one issue per file until then.
+
+Closed in the current pass: every package owns `specs/component.spec.json` + `specs/README.md`, and
+the three core packages expose the canonical `./sdk`, `./modules`, `./host`, `./session`,
+`./composition` subpaths.
 
 ## Documentation Canon
 
