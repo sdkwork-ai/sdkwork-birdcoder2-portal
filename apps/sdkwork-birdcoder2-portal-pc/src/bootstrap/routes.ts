@@ -4,7 +4,7 @@ import {
   PageId,
   parseHashToRoute,
   SurfaceKind,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 export interface ParsedAppRoute {
   page: PageId;

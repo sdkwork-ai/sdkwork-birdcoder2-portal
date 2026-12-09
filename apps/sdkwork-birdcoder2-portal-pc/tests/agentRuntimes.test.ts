@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   advanceLaneStatus,
@@ -8,7 +8,7 @@ import {
   INITIAL_PARALLEL_LANES,
   launchParallelAgentTask,
   MULTI_AGENT_UI_COPY,
-} from '@sdkwork/birdcoder-pc-workbench';
+} from '@sdkwork/birdcoder2-portal-pc-workbench';
 
 test('agent runtime specs cover Birdcoder, Codex, Claude Code, OpenCode, and A2A across all locales', () => {
   const expectedIds = ['birdcoder', 'codex', 'claude-code', 'opencode', 'custom-a2a'] as const;

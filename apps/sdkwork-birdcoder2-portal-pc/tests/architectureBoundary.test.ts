@@ -1,9 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   assertOperatorAccess,
   createBackendSdkClients,
-} from '@sdkwork/birdcoder-pc-admin-core';
+} from '@sdkwork/birdcoder2-portal-pc-admin-core';
 import {
   ANONYMOUS_IAM_SESSION,
   AppbaseIamRuntime,
@@ -13,7 +13,7 @@ import {
   scopedStorageKey,
   validateProductionPreflight,
   validateSafeDeepLink,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('IAM roles enforce strict isolation between guest, tenant-owner, and staff-operator', () => {
   const env = buildRuntimeEnvironment({
@@ -66,8 +66,23 @@ test('AppSdkClients uses /app/v3/api while BackendSdkClients owns /backend/v3/ap
     deploymentProfile: 'cloud',
   });
   const cloudAppSdk = createAppSdkClients({ environment: cloudProdEnv, tokenManager: tm });
-  assert.equal(cloudAppSdk.baseUrl, 'https://api.birdcoder.dev');
+  assert.equal(cloudAppSdk.baseUrl, 'https://api.sdkwork.com');
   assert.equal(validateProductionPreflight(cloudProdEnv).ok, true);
+
+  // The deploy-time runtime document materialized from
+  // `apps/sdkwork-birdcoder2-portal-pc/etc/browser/` is authoritative for the
+  // SDK base URLs (ENVIRONMENT_SPEC.md section 5.1).
+  const bridgedEnv = buildRuntimeEnvironment({
+    lifecycleEnvironment: 'production',
+    deploymentProfile: 'cloud',
+    appApiBaseUrl: 'https://api.sdkwork.com',
+    iamBaseUrl: 'https://api.sdkwork.com',
+    marketplaceApiBaseUrl: 'https://api.sdkwork.com',
+  });
+  assert.equal(
+    createAppSdkClients({ environment: bridgedEnv, tokenManager: tm }).baseUrl,
+    'https://api.sdkwork.com',
+  );
 });
 
 test('validateSafeDeepLink rejects dangerous schemes and scopedStorageKey separates profiles', () => {

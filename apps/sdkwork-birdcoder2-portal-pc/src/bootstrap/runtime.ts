@@ -5,10 +5,10 @@ import {
   HostAdapter,
   registerSearchIndexContributor,
   RuntimeEnvironmentConfig,
-} from '@sdkwork/birdcoder-pc-core';
-import { contributePagesSearch } from '@sdkwork/birdcoder-pc-capabilities';
-import { contributeMarketplaceSearch } from '@sdkwork/birdcoder-pc-marketplace';
-import { contributeWorkbenchSearch } from '@sdkwork/birdcoder-pc-workbench';
+} from '@sdkwork/birdcoder2-portal-pc-core';
+import { contributePagesSearch } from '@sdkwork/birdcoder2-portal-pc-capabilities';
+import { contributeMarketplaceSearch } from '@sdkwork/birdcoder2-portal-pc-marketplace';
+import { contributeWorkbenchSearch } from '@sdkwork/birdcoder2-portal-pc-workbench';
 import { resolveHostAdapter, resolveRuntimeEnvironment } from './environment';
 import { createIamBootContext } from './iamRuntime';
 import { createBootAppSdkClients } from './sdkClients';

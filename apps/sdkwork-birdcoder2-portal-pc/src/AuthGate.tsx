@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
-import { usePreferences, useRuntime } from '@sdkwork/birdcoder-pc-commons';
-import { PLATFORM_UI_COPY, SurfaceKind } from '@sdkwork/birdcoder-pc-core';
+import { usePreferences, useRuntime } from '@sdkwork/birdcoder2-portal-pc-commons';
+import { PLATFORM_UI_COPY, SurfaceKind } from '@sdkwork/birdcoder2-portal-pc-core';
 
 interface AuthGateProps {
   requiredSurface: Exclude<SurfaceKind, 'app'>;

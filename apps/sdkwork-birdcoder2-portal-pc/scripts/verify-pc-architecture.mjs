@@ -63,22 +63,22 @@ const pkgsDir = path.join(rootDir, 'packages');
 check(fs.existsSync(pkgsDir), 'packages/ directory must exist');
 
 const expectedPackages = [
-  'sdkwork-birdcoder-pc-core',
-  'sdkwork-birdcoder-pc-commons',
-  'sdkwork-birdcoder-pc-shell',
-  'sdkwork-birdcoder-pc-workbench',
-  'sdkwork-birdcoder-pc-postman',
-  'sdkwork-birdcoder-pc-marketplace',
-  'sdkwork-birdcoder-pc-capabilities',
-  'sdkwork-birdcoder-pc-console-core',
-  'sdkwork-birdcoder-pc-console-shell',
-  'sdkwork-birdcoder-pc-console-workspace',
-  'sdkwork-birdcoder-pc-admin-core',
-  'sdkwork-birdcoder-pc-admin-shell',
-  'sdkwork-birdcoder-pc-admin-operations',
-  'sdkwork-birdcoder-pc-tauri',
-  'sdkwork-birdcoder-pc-electron',
-  'sdkwork-birdcoder-pc-capacitor',
+  'sdkwork-birdcoder2-portal-pc-core',
+  'sdkwork-birdcoder2-portal-pc-commons',
+  'sdkwork-birdcoder2-portal-pc-shell',
+  'sdkwork-birdcoder2-portal-pc-workbench',
+  'sdkwork-birdcoder2-portal-pc-postman',
+  'sdkwork-birdcoder2-portal-pc-marketplace',
+  'sdkwork-birdcoder2-portal-pc-capabilities',
+  'sdkwork-birdcoder2-portal-pc-console-core',
+  'sdkwork-birdcoder2-portal-pc-console-shell',
+  'sdkwork-birdcoder2-portal-pc-console-workspace',
+  'sdkwork-birdcoder2-portal-pc-admin-core',
+  'sdkwork-birdcoder2-portal-pc-admin-shell',
+  'sdkwork-birdcoder2-portal-pc-admin-operations',
+  'sdkwork-birdcoder2-portal-pc-tauri',
+  'sdkwork-birdcoder2-portal-pc-electron',
+  'sdkwork-birdcoder2-portal-pc-capacitor',
 ];
 
 for (const pkgDirName of expectedPackages) {
@@ -96,7 +96,7 @@ for (const dir of actualPackages) {
   check(!dir.endsWith('-pc-react'), `Forbidden legacy package name: ${dir}`);
   check(!dir.endsWith('-pc-desktop'), `Retired host alias package name: ${dir}`);
   check(!dir.endsWith('-pc-host'), `Ambiguous host package name: ${dir}`);
-  check(dir.startsWith('sdkwork-birdcoder-pc-'), `Package missing normalized sdkwork-birdcoder-pc- prefix: ${dir}`);
+  check(dir.startsWith('sdkwork-birdcoder2-portal-pc-'), `Package missing normalized sdkwork-birdcoder2-portal-pc- prefix: ${dir}`);
 
   const srcDir = path.join(pkgsDir, dir, 'src');
   if (fs.existsSync(srcDir)) {

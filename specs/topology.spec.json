@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 5,
+  "kind": "sdkwork.app.topology",
+  "appId": "sdkwork-birdcoder2-portal",
+  "applicationCode": "birdcoder2_portal",
+  "archetype": "application-client-root",
+  "archetypeNotes": "Client-only browser application root: the PC surface ships a static Vite bundle that consumes the SDKWork application API. It owns no HTTP public ingress, no database, and no Rust backend.",
+  "cloudPublicHosts": {
+    "platform.api-gateway": {
+      "httpHost": "api.sdkwork.com"
+    }
+  },
+  "vocabulary": {
+    "deploymentProfile": {
+      "allowed": [
+        "standalone",
+        "cloud"
+      ]
+    },
+    "environment": {
+      "allowed": [
+        "development",
+        "test",
+        "staging",
+        "demo",
+        "production"
+      ]
+    }
+  },
+  "profilePattern": "{deploymentProfile}.{environment}.env",
+  "envKeys": {
+    "deploymentProfile": "SDKWORK_BIRDCODER2_PORTAL_DEPLOYMENT_PROFILE",
+    "environment": "SDKWORK_BIRDCODER2_PORTAL_ENVIRONMENT",
+    "profileId": "SDKWORK_BIRDCODER2_PORTAL_PROFILE_ID",
+    "apiGatewayBaseUrl": "SDKWORK_BIRDCODER2_PORTAL_PLATFORM_API_GATEWAY_HTTP_URL"
+  },
+  "defaults": {
+    "productionProfileId": "cloud.production",
+    "developmentProfileId": "standalone.development",
+    "desktopBuildProfileId": "standalone.production"
+  },
+  "surfaces": {
+    "platform.api-gateway": {
+      "connectivityPlane": "platform",
+      "protocols": [
+        "http"
+      ],
+      "httpUrlEnv": "SDKWORK_BIRDCODER2_PORTAL_PLATFORM_API_GATEWAY_HTTP_URL"
+    }
+  },
+  "components": {},
+  "profileFiles": {},
+  "orchestration": {
+    "profiles": {}
+  }
+}

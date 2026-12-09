@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { buildQrSvgData, DOWNLOAD_TRANSLATIONS } from '@sdkwork/birdcoder-pc-commons';
+import { buildQrSvgData, DOWNLOAD_TRANSLATIONS } from '@sdkwork/birdcoder2-portal-pc-commons';
 import {
   DESKTOP_OS_ORDER,
   detectDeviceFormFactor,
@@ -15,7 +15,7 @@ import {
   MOBILE_OS_ORDER,
   resolveArtifact,
   triggerDirectArtifactDownload,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('detectPlatformFromSignals detects macOS Apple Silicon and Intel via Client Hints', () => {
   const appleSilicon = detectPlatformFromSignals({

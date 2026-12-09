@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   API_MARKET_CATEGORIES,
@@ -25,7 +25,7 @@ import {
   simulateMarketplaceInvocation,
   simulateSdkMethodCall,
   toggleSocialId,
-} from '@sdkwork/birdcoder-pc-marketplace';
+} from '@sdkwork/birdcoder2-portal-pc-marketplace';
 
 test('marketplace catalog covers all 6 requested market pillars across all 4 locales', () => {
   const requiredPillars = ['api', 'sdk', 'mcp', 'plugins', 'agent', 'skills'] as const;

@@ -1,21 +1,76 @@
-# Birdcoder PC Application Architecture Runbook
+# BirdCoder2 Portal PC Application Architecture
 
-`sdkwork-birdcoder-pc` implements the **SDKWork PC Application Architecture Standard (v1.2)** across PC browser web, desktop native (Tauri, Electron, Capacitor), and Tauri-packaged large-screen tablets (iPadOS & Android tablets).
+`sdkwork-birdcoder2-portal-pc` is the PC browser application root for the BirdCoder2 portal. It is
+aligned with `APP_PC_ARCHITECTURE_SPEC.md` (PC Application Architecture Standard) and
+`APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md`.
 
-## Architecture Overview
+## 1. Shape
 
-1. **Thin Root (`src/`)**:
-   - `src/main.tsx` mounts the root stylesheet (`src/index.css` with Tailwind CSS v4 `@source` directives) and `App.tsx`.
-   - `src/bootstrap/` resolves `environment`, constructs one global `TokenManager` + `appbase IAM runtime`, instantiates separate `appSdkClients` and guarded `backendSdkClients`, wires host adapters (`HostAdapter`), and registers routes.
-   - `src/AuthGate.tsx` enforces surface session boundaries across App (`/`), Customer Console (`#/console/*`), and Internal Backend Admin (`#/admin/*`).
+One React + Vite renderer, one workspace, one static artifact per deployment profile.
 
-2. **Package Taxonomy (`packages/`)**:
-   - Infrastructure: `sdkwork-birdcoder-pc-core`, `sdkwork-birdcoder-pc-commons`, `sdkwork-birdcoder-pc-shell`
-   - App Capabilities: `sdkwork-birdcoder-pc-workbench`, `sdkwork-birdcoder-pc-postman`, `sdkwork-birdcoder-pc-marketplace`, `sdkwork-birdcoder-pc-capabilities`
-   - User Console (`app-api` self-service): `sdkwork-birdcoder-pc-console-core`, `sdkwork-birdcoder-pc-console-shell`, `sdkwork-birdcoder-pc-console-workspace`
-   - Internal Backend Admin (`backend-api` internal staff): `sdkwork-birdcoder-pc-admin-core`, `sdkwork-birdcoder-pc-admin-shell`, `sdkwork-birdcoder-pc-admin-operations`
-   - Native Hosts (one per architecture): `sdkwork-birdcoder-pc-tauri` (Windows/macOS/Linux desktop + iPadOS/Android tablet), `sdkwork-birdcoder-pc-electron`, `sdkwork-birdcoder-pc-capacitor`
+```text
+apps/sdkwork-birdcoder2-portal-pc/
+  src/          thin shell: main.tsx, App.tsx, AuthGate.tsx, index.css, bootstrap/*
+  packages/     16 workspace packages (infrastructure, capability, console, admin, host adapters)
+  etc/          authored deployment projection + 10 browser runtime-env carriers
+  public/       static assets; runtime-env.json is generated per build
+  tests/        boundary and contract tests (vitest)
+  specs/        component/application contracts
+```
 
-3. **Build, Verification & Compliance**:
-   - `npm run verify:arch` runs `scripts/verify-pc-architecture.mjs` to enforce package naming, thin root, surface isolation, SDK export boundaries, Vite zero-alias workspace resolution, config separation, and tablet adaptation specs.
-   - `npm run test` executes unit and architecture boundary tests via `tsx --test`.
+## 2. Surfaces
+
+| Surface | Route prefix | Packages |
+| --- | --- | --- |
+| App (public portal) | `/` | `pc-shell`, `pc-capabilities`, `pc-workbench`, `pc-marketplace`, `pc-postman` |
+| Customer console | `#/console/*` | `pc-console-core`, `pc-console-shell`, `pc-console-workspace` |
+| Internal backend admin | `#/admin/*` | `pc-admin-core`, `pc-admin-shell`, `pc-admin-operations` |
+
+`src/AuthGate.tsx` enforces the surface session boundary; `src/App.tsx` only assembles. App-capability
+packages never import `admin-*`, and only `admin-*` references the `/backend/v3/api` boundary.
+
+## 3. Bootstrap
+
+`src/bootstrap/` is the whole composition layer:
+
+- `environment.ts` — reads `globalThis.SDKWORK_RUNTIME_ENV` (published by `/runtime-env.js`) for the
+  deployment profile, lifecycle environment, and SDK base URLs; falls back to profile defaults.
+- `sdkClients.ts` — app-api ports (`/app/v3/api`).
+- `iamRuntime.ts` — appbase IAM runtime and the single global `TokenManager`.
+- `runtime.ts` — assembles the cached runtime bundle once and registers search-index contributors.
+- `routes.ts` — hash route parsing and surface resolution.
+
+Host adapters are selected through `pc-core`'s `HostAdapter` contract; capability packages never touch
+a native global.
+
+## 4. Build and deployment
+
+| Concern | Value |
+| --- | --- |
+| Runner | `sdkwork-specs/tools/build-browser-client.mjs` |
+| Out dir | `dist/<deployment-profile>/<envAlias>/` (bare `dist/` is never published) |
+| Standalone base URLs | same-origin `/` |
+| Cloud base URLs | `https://api<lifecycleSuffix>.sdkwork.com` (registered platform gateway edge) |
+| Runtime document | `etc/browser/*.json` → (build) `public/runtime-env.json` → `runtime-env.js` → `globalThis.SDKWORK_RUNTIME_ENV` |
+| Dev server | Vite on `127.0.0.1:5192`, serve-only runtime-env middleware |
+
+## 5. Verification
+
+```bash
+pnpm check                                            # 15 repository gates
+pnpm --filter @sdkwork/birdcoder2-portal-pc typecheck # tsc -p tsconfig.json --noEmit
+pnpm --filter @sdkwork/birdcoder2-portal-pc test      # vitest
+pnpm build:pc:prod                                    # canonical production build
+node scripts/verify-pc-architecture.mjs --root .      # package taxonomy / thin root / boundary rules
+```
+
+## 6. Known alignment debt
+
+The owner asked that no existing content be deleted while the architecture is aligned. These items
+are therefore retained as tracked deviations (details:
+[`../AGENTS.md` § Known Alignment Debt](../AGENTS.md#known-alignment-debt)):
+
+1. Desktop host packages `pc-{tauri,electron,capacitor}` with `src-tauri/` — unused by the browser
+   bundle; this root is browser-first.
+2. `src/{components,contexts,data,i18n,utils}` — duplicate copies of modules owned by `packages/`.
+3. `config/` — retired example carriers, never read by a build (see [`../config/README.md`](../config/README.md)).

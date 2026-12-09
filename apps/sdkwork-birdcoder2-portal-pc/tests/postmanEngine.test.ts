@@ -1,10 +1,10 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   API_MARKETPLACE_COLLECTIONS,
   API_REFERENCE_ENDPOINTS,
   SDK_REFERENCE_PACKAGES,
-} from '@sdkwork/birdcoder-pc-marketplace';
+} from '@sdkwork/birdcoder2-portal-pc-marketplace';
 import {
   buildApiEndpointSnippet,
   buildPostmanCollectionJson,
@@ -31,7 +31,7 @@ import {
   simulateApiEndpointCall,
   simulateSdkMethodCall,
   syncUrlWithQueryParams,
-} from '@sdkwork/birdcoder-pc-postman';
+} from '@sdkwork/birdcoder2-portal-pc-postman';
 
 test('openPostmanTab, closePostmanTab, and closeOtherPostmanTabs manage unique tabs and fallback focus', () => {
   const t1 = openPostmanTab([], 'col-birdcoder', 'create-task', 3);

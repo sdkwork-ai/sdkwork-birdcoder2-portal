@@ -21,7 +21,11 @@ const specsTools = path.resolve(repositoryRoot, '..', 'sdkwork-specs', 'tools');
 const appRoot = 'apps/sdkwork-birdcoder2-portal-pc';
 
 /**
- * @typedef {{ id: string, description: string, tool: string, args: string[] }} Gate
+ * A gate runs a `sdkwork-specs` tool by default. `local: true` marks a gate owned
+ * by this repository (an application-root verifier); its `tool` resolves from the
+ * repository root instead of the standards root.
+ *
+ * @typedef {{ id: string, description: string, tool: string, args: string[], local?: boolean }} Gate
  */
 
 /** @type {Gate[]} */
@@ -93,6 +97,13 @@ const GATES = [
     args: ['--root', appRoot],
   },
   {
+    id: 'pc-architecture',
+    description: 'APP_PC_ARCHITECTURE_SPEC.md §2-§3 — application-root layout, package taxonomy, thin shell, surface boundaries',
+    local: true,
+    tool: 'apps/sdkwork-birdcoder2-portal-pc/scripts/verify-pc-architecture.mjs',
+    args: ['--root', appRoot],
+  },
+  {
     id: 'destructive-operation',
     description: 'DESTRUCTIVE_OPERATION_SPEC.md — managed AGENTS.md safety block is current',
     tool: 'sync-agent-destructive-operation-standard.mjs',
@@ -122,7 +133,7 @@ function main() {
 
   const failures = [];
   for (const gate of GATES) {
-    const toolPath = path.join(specsTools, gate.tool);
+    const toolPath = path.join(gate.local ? repositoryRoot : specsTools, gate.tool);
     process.stdout.write(`\n▶ [${gate.id}] ${gate.description}\n`);
     const result = spawnSync(process.execPath, [toolPath, ...gate.args], {
       cwd: repositoryRoot,

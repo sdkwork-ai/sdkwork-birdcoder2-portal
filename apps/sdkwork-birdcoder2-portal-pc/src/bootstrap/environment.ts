@@ -6,19 +6,40 @@ import {
   normalizeDeploymentProfile,
   RUNTIME_PROFILE_STORAGE_KEY,
   RuntimeEnvironmentConfig,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 import {
   createCapacitorHostAdapter,
   isCapacitorHostAvailable,
-} from '@sdkwork/birdcoder-pc-capacitor';
+} from '@sdkwork/birdcoder2-portal-pc-capacitor';
 import {
   createElectronHostAdapter,
   isElectronHostAvailable,
-} from '@sdkwork/birdcoder-pc-electron';
+} from '@sdkwork/birdcoder2-portal-pc-electron';
 import {
   createTauriHostAdapter,
   isTauriHostAvailable,
-} from '@sdkwork/birdcoder-pc-tauri';
+} from '@sdkwork/birdcoder2-portal-pc-tauri';
+
+/**
+ * The browser runtime document published by `/runtime-env.js`
+ * (BROWSER_RUNTIME_ENV_SPEC.md section 4). `vite.config.ts` serves it in dev and
+ * emits the deploy-time body into the hosted artifact.
+ */
+interface RuntimeEnvBridge {
+  appApiBaseUrl?: string;
+  backendApiBaseUrl?: string;
+  openApiBaseUrl?: string;
+  sdkBaseUrl?: string;
+  onlineExperienceUrl?: string;
+  deploymentProfile?: string;
+  environment?: string;
+  SDKWORK_DEPLOYMENT_PROFILE?: string;
+}
+
+function readRuntimeEnvBridge(): RuntimeEnvBridge {
+  const bridge = (globalThis as { SDKWORK_RUNTIME_ENV?: RuntimeEnvBridge }).SDKWORK_RUNTIME_ENV;
+  return bridge && typeof bridge === 'object' ? bridge : {};
+}
 
 export function getStoredDeploymentProfile(): DeploymentProfile | null {
   if (typeof window === 'undefined') return null;
@@ -44,6 +65,7 @@ export function resolveRuntimeEnvironment(): RuntimeEnvironmentConfig {
   const metaEnv = (
     import.meta as unknown as { env?: Record<string, string | undefined> }
   ).env ?? {};
+  const bridge = readRuntimeEnvBridge();
 
   let queryProfile: string | null = null;
   let queryTarget: string | null = null;
@@ -55,11 +77,14 @@ export function resolveRuntimeEnvironment(): RuntimeEnvironmentConfig {
 
   const deploymentProfile =
     queryProfile ??
+    bridge.SDKWORK_DEPLOYMENT_PROFILE ??
+    bridge.deploymentProfile ??
     getStoredDeploymentProfile() ??
     metaEnv.VITE_DEPLOYMENT_PROFILE ??
     'standalone';
 
   const lifecycleEnvironment =
+    bridge.environment ??
     metaEnv.VITE_LIFECYCLE_ENV ??
     metaEnv.MODE ??
     'development';
@@ -73,11 +98,16 @@ export function resolveRuntimeEnvironment(): RuntimeEnvironmentConfig {
       ? 'desktop'
       : 'browser');
 
+  const applicationBaseUrl = bridge.appApiBaseUrl ?? bridge.sdkBaseUrl;
+
   return buildRuntimeEnvironment({
     lifecycleEnvironment,
     deploymentProfile,
     runtimeTarget,
-    onlineExperienceUrl: metaEnv.VITE_ONLINE_EXPERIENCE_URL,
+    onlineExperienceUrl: bridge.onlineExperienceUrl ?? metaEnv.VITE_ONLINE_EXPERIENCE_URL,
+    appApiBaseUrl: applicationBaseUrl,
+    iamBaseUrl: applicationBaseUrl,
+    marketplaceApiBaseUrl: applicationBaseUrl,
   });
 }
 

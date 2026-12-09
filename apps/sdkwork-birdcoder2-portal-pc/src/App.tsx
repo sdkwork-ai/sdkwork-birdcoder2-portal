@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AdminPage } from '@sdkwork/birdcoder-pc-admin-operations';
+import { AdminPage } from '@sdkwork/birdcoder2-portal-pc-admin-operations';
 import {
   BenchmarksSection,
   CapabilitiesSection,
@@ -7,7 +7,7 @@ import {
   PricingSection,
   ScaffoldingSection,
   TestimonialsSection,
-} from '@sdkwork/birdcoder-pc-capabilities';
+} from '@sdkwork/birdcoder2-portal-pc-capabilities';
 import {
   AppErrorBoundary,
   BackToTopButton,
@@ -17,8 +17,8 @@ import {
   RuntimeProvider,
   usePreferences,
   useRuntime,
-} from '@sdkwork/birdcoder-pc-commons';
-import { ConsolePage } from '@sdkwork/birdcoder-pc-console-workspace';
+} from '@sdkwork/birdcoder2-portal-pc-commons';
+import { ConsolePage } from '@sdkwork/birdcoder2-portal-pc-console-workspace';
 import {
   AdminSubPage,
   buildWorkbenchHash,
@@ -39,11 +39,11 @@ import {
   parseHashToRoute,
   SurfaceId,
   triggerDirectArtifactDownload,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 import {
   AppStoreSection,
   DeveloperReferenceModule,
-} from '@sdkwork/birdcoder-pc-marketplace';
+} from '@sdkwork/birdcoder2-portal-pc-marketplace';
 import {
   DedicatedPageView,
   DirectDownloadToast,
@@ -54,13 +54,13 @@ import {
   OemConfiguratorModal,
   SearchSelectionFocus,
   WorkspaceSessionModal,
-} from '@sdkwork/birdcoder-pc-shell';
+} from '@sdkwork/birdcoder2-portal-pc-shell';
 import {
   HeroCommandCenter,
   MultiAgentParitySection,
   SurfacesSection,
   WorkflowContinuitySection,
-} from '@sdkwork/birdcoder-pc-workbench';
+} from '@sdkwork/birdcoder2-portal-pc-workbench';
 import { AuthGate } from './AuthGate';
 import { setStoredDeploymentProfile } from './bootstrap/environment';
 import { initializeBirdcoderRuntime } from './bootstrap/runtime';

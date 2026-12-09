@@ -2,7 +2,7 @@ import {
   AppbaseIamRuntime,
   GlobalTokenManager,
   RuntimeEnvironmentConfig,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 export function createIamBootContext(environment: RuntimeEnvironmentConfig): {
   tokenManager: GlobalTokenManager;

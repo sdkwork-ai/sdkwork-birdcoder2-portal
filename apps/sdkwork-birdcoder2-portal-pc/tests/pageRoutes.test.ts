@@ -1,10 +1,10 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   ECOSYSTEM_TRANSLATIONS,
   PAGES_TRANSLATIONS,
   TRANSLATIONS,
-} from '@sdkwork/birdcoder-pc-commons';
+} from '@sdkwork/birdcoder2-portal-pc-commons';
 import {
   ADMIN_PAGE_IDS,
   ALL_DEDICATED_PAGE_IDS,
@@ -17,7 +17,7 @@ import {
   isDedicatedPageId,
   parseHashQueryParams,
   parseHashToRoute,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('parseHashToRoute resolves dedicated page hashes, console/admin routes, and home anchors', () => {
   assert.deepEqual(parseHashToRoute(''), { page: 'home', sectionAnchor: null });

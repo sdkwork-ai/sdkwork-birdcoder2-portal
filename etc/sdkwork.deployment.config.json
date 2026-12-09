@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.deployment-index",
+  "application": "sdkwork-birdcoder2-portal",
+  "applicationCode": "birdcoder2-portal",
+  "appKey": "sdkwork-birdcoder2-portal",
+  "topology": "../specs/topology.spec.json",
+  "defaultProfile": "standalone.development",
+  "supportedDeploymentProfiles": [
+    "standalone",
+    "cloud"
+  ],
+  "defaultDeploymentProfile": "standalone",
+  "environments": {
+    "development": {
+      "applicationOrigin": "http://127.0.0.1:5192",
+      "cloudApiBaseUrl": "https://api-dev.sdkwork.com"
+    },
+    "test": {
+      "applicationOrigin": "https://portal-test.sdkwork.com",
+      "cloudApiBaseUrl": "https://api-test.sdkwork.com"
+    },
+    "staging": {
+      "applicationOrigin": "https://portal-staging.sdkwork.com",
+      "cloudApiBaseUrl": "https://api-staging.sdkwork.com"
+    },
+    "demo": {
+      "applicationOrigin": "https://portal-demo.sdkwork.com",
+      "cloudApiBaseUrl": "https://api-demo.sdkwork.com"
+    },
+    "production": {
+      "applicationOrigin": "https://portal.birdcoder.com",
+      "cloudApiBaseUrl": "https://api.sdkwork.com"
+    }
+  }
+}

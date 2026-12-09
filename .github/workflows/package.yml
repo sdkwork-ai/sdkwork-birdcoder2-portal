@@ -101,4 +101,9 @@ jobs:
       deploy: ${{ github.event.inputs.deploy == 'true' || github.event_name == 'release' }}
       retention_days: 30
       framework_ref: v1
+      dependency_refs_json: >-
+        {
+          "SDKWORK_SPECS_REF": "${{ vars.SDKWORK_SPECS_REF }}",
+          "SDKWORK_SDK_COMMONS_REF": "${{ vars.SDKWORK_SDK_COMMONS_REF }}"
+        }
     secrets: inherit

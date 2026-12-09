@@ -12,7 +12,20 @@
     "artifactPrefix": "sdkwork-birdcoder2-portal",
     "defaultVersion": "0.1.0"
   },
-  "dependencies": [],
+  "dependencies": [
+    {
+      "id": "sdkwork-specs",
+      "repository": "sdkwork-ai/sdkwork-specs",
+      "refInput": "SDKWORK_SPECS_REF",
+      "tokenSecret": "SDKWORK_RELEASE_TOKEN"
+    },
+    {
+      "id": "sdkwork-sdk-commons",
+      "repository": "sdkwork-ai/sdkwork-sdk-commons",
+      "refInput": "SDKWORK_SDK_COMMONS_REF",
+      "tokenSecret": "SDKWORK_RELEASE_TOKEN"
+    }
+  ],
   "toolchains": {},
   "lifecycle": {
     "install": "pnpm install --frozen-lockfile"

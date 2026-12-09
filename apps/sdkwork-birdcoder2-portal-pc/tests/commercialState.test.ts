@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import {
   createEnterpriseInquiryRecord,
   DEFAULT_INSTALLED_MARKETPLACE_IDS,
@@ -10,7 +10,7 @@ import {
   removeWaitlistEntry,
   toggleInstalledMarketplaceId,
   upsertWaitlistEntry,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('parseWaitlistRegistry ignores corrupt JSON and invalid OS keys', () => {
   assert.deepEqual(parseWaitlistRegistry(null), {});

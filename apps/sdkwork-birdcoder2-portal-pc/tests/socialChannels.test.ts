@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { buildQrSvgData } from '@sdkwork/birdcoder-pc-commons';
+import { buildQrSvgData } from '@sdkwork/birdcoder2-portal-pc-commons';
 import {
   DEFAULT_OEM_CONFIG,
   getDefaultSocialRegion,
@@ -8,7 +8,7 @@ import {
   LOCALE_OPTIONS,
   normalizeOemConfig,
   SOCIAL_SECTION_COPY,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('getDefaultSocialRegion maps zh-CN to China Mainland and other locales to Global', () => {
   assert.equal(getDefaultSocialRegion('zh-CN'), 'cn');

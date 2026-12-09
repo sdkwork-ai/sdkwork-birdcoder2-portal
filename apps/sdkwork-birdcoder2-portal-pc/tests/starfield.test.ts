@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   computeAgentPulseRing,
@@ -8,7 +8,7 @@ import {
   generateDigitalGlyphs,
   generateStarNodes,
   hexToRgbTuple,
-} from '@sdkwork/birdcoder-pc-commons';
+} from '@sdkwork/birdcoder2-portal-pc-commons';
 
 test('hexToRgbTuple parses 6-digit hex and falls back safely on invalid input', () => {
   assert.deepEqual(hexToRgbTuple('#2563EB'), [37, 99, 235]);

@@ -400,7 +400,7 @@ export function SurfacesSection({
             {activeSurface === 'cloud' && (
               <div className="h-full rounded-2xl relative overflow-hidden bg-[#071328] text-white ring-1 ring-white/[0.09] shadow-[0_20px_50px_-20px_rgba(2,6,17,0.65)] p-5 sm:p-7 flex flex-col justify-between">
                 <img
-                  src="/src/assets/images/tech_blue_cloud_backdrop_1795919158543.jpg"
+                  src="/assets/images/tech_blue_cloud_backdrop_1795919158543.jpg"
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"

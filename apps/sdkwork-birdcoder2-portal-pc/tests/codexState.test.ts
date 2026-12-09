@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   advanceWorkflowStep,
@@ -15,8 +15,8 @@ import {
   shouldShowBackToTop,
   updateThreadStatus,
   validateEnterpriseInquiry,
-} from '@sdkwork/birdcoder-pc-core';
-import { IDE_VISUAL_COPY } from '@sdkwork/birdcoder-pc-workbench';
+} from '@sdkwork/birdcoder2-portal-pc-core';
+import { IDE_VISUAL_COPY } from '@sdkwork/birdcoder2-portal-pc-workbench';
 
 test('createBirdcoderTask generates a valid isolated worktree task', () => {
   const created = createBirdcoderTask(

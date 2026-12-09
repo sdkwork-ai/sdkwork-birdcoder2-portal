@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   cycleThemePreference,
@@ -8,7 +8,7 @@ import {
   resolveInitialLocale,
   resolveTheme,
   toggleEnglishChineseLocale,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('normalizeLocale maps BCP 47 variants cleanly', () => {
   assert.equal(normalizeLocale('en-US'), 'en');

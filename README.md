@@ -30,7 +30,8 @@ sdkwork-birdcoder2-portal/
   skills/                       # repository-owned agent skills
   bin/                          # operational helpers: windows/, linux/, macos/
   docs/                         # Canon documentation
-  specs/                        # repository-scope contracts
+  etc/                          # authored deployment index (SOURCE_CONFIG_SPEC.md)
+  specs/                        # repository-scope contracts (topology.spec.json)
   scripts/                      # verification and generation utilities
   tools/                        # repository-local tool namespace
   assets/                       # repository-scope catalog and store media
@@ -78,10 +79,12 @@ Capability packages follow `sdkwork-birdcoder2-portal-pc-<capability>`,
 pnpm install          # workspace install at the repository root
 pnpm dev              # browser renderer dev server (standalone.development)
 pnpm dev:pc:cloud     # browser renderer dev server against the cloud profile
+pnpm build:pc:dev     # build the dev profile -> dist/standalone/dev/   (also :test, :staging, :demo, :prod)
 pnpm build:pc:prod    # production browser build -> dist/standalone/prod/
+pnpm build:pc:prod:cloud # production cloud build -> dist/cloud/prod/
 pnpm typecheck        # app-root TypeScript program
 pnpm test             # app-root vitest program
-pnpm check            # repository gates
+pnpm check            # repository gates (15, including the app-root PC architecture verifier)
 pnpm verify           # check + typecheck + test
 ```
 
@@ -92,11 +95,24 @@ target (`APP_CLIENT_ARCHITECTURE_ALIGNMENT_SPEC.md` §2.1).
 
 `apps/sdkwork-birdcoder2-portal-pc/etc/browser/runtime-env.<profile>.<environment>.json` is the
 authored source. `public/runtime-env.json` and the root `.env.*` files are derived per build and are
-never edited by hand.
+never edited by hand. The build materializes one carrier, and the Vite plugin serves it in dev and
+publishes it to `globalThis.SDKWORK_RUNTIME_ENV` (`BROWSER_RUNTIME_ENV_SPEC.md` §4).
+
+Repository-wide deployment values live in [`etc/sdkwork.deployment.config.json`](etc/sdkwork.deployment.config.json);
+the runtime topology (client-only root, one platform API gateway) is
+[`specs/topology.spec.json`](specs/topology.spec.json).
 
 ## Status
 
-Scaffold. The standard layout, manifest, deployment projection, runtime-env carriers, package
-family boundaries, and a minimal renderer entry are in place. Capability packages, the app SDK
-workspace, and IAM login wiring are not implemented yet; see
-[docs/architecture/tech/TECH_ARCHITECTURE.md](docs/architecture/tech/TECH_ARCHITECTURE.md).
+Aligned scaffold. In place today:
+
+- a v3 application manifest (`agent.app.config.json`) with a dual-profile browser artifact binding;
+- an authored `etc/` deployment index plus ten browser runtime-env carriers per application root;
+- 16 capability/infrastructure packages under the `sdkwork-birdcoder2-portal-pc-*` taxonomy, with
+  app / console / admin surface boundaries verified by `check:pc-architecture`;
+- `pnpm check` (15 gates), `pnpm typecheck`, `pnpm test` (84 tests), and `pnpm build:pc:prod`.
+
+Not implemented yet: generated app SDK clients wired to a live application API, and real IAM login.
+The renderer currently resolves mock SDK data locally. Remaining spec deviations are listed in
+[`apps/sdkwork-birdcoder2-portal-pc/AGENTS.md`](apps/sdkwork-birdcoder2-portal-pc/AGENTS.md#known-alignment-debt).
+See [docs/architecture/tech/TECH_ARCHITECTURE.md](docs/architecture/tech/TECH_ARCHITECTURE.md).

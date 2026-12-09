@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createBackendSdkClients } from '@sdkwork/birdcoder-pc-admin-core';
+import { test } from 'vitest';
+import { createBackendSdkClients } from '@sdkwork/birdcoder2-portal-pc-admin-core';
 import {
   API_MODEL_TIERS,
   buildRuntimeEnvironment,
@@ -9,7 +9,7 @@ import {
   GlobalTokenManager,
   loadQuickstartStepsFromStorage,
   saveQuickstartStepsToStorage,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('calculateApiEstimatedSpend differentiates model tiers, applies prompt cache discounts, and enforces lower bound', () => {
   assert.equal(API_MODEL_TIERS.length >= 4, true);

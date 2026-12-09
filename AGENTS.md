@@ -110,7 +110,8 @@ pnpm build:pc:prod                 # browser production build -> dist/standalone
 
 `pnpm check` runs, in order: workspace layout, agent entrypoints, repository docs, app manifest,
 source configuration, browser runtime env, Vite workspace aliases, browser build scripts, browser
-dist layout, client host packages, and the managed destructive-operation block.
+dist layout, client host packages, the application-root PC architecture verifier, and the managed
+destructive-operation, rollback-restriction, and main-branch blocks.
 
 ## Agent Execution Rules
 

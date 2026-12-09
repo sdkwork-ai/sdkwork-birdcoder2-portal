@@ -1,0 +1,17 @@
+{
+  "name": "@sdkwork/birdcoder2-portal-pc-admin-operations",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sdkwork/birdcoder2-portal-pc-core": "workspace:*",
+    "@sdkwork/birdcoder2-portal-pc-commons": "workspace:*",
+    "@sdkwork/birdcoder2-portal-pc-admin-core": "workspace:*",
+    "@sdkwork/birdcoder2-portal-pc-admin-shell": "workspace:*",
+    "lucide-react": "^0.546.0",
+    "react": "catalog:"
+  }
+}

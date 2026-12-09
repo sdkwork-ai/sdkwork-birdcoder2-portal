@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 3,
+  "kind": "agent.app",
+  "app": {
+    "key": "sdkwork-birdcoder2-portal-pc",
+    "name": "SDKWork BirdCoder2 Portal PC",
+    "displayName": "BirdCoder2 Portal",
+    "description": "Public BirdCoder2 portal: product surfaces, capability overview, pricing, download entry points, and the online experience link, served as a single browser bundle.",
+    "vendor": "SDKWork",
+    "officialWebsiteUrl": "https://birdcoder.com",
+    "supportUrl": "https://birdcoder.com/support",
+    "privacyPolicyUrl": "https://sdkwork.com/privacy",
+    "termsOfServiceUrl": "https://sdkwork.com/terms",
+    "appType": "APP_REACT",
+    "versionSource": "package.json",
+    "identifiers": {
+      "packageName": null,
+      "bundleId": null,
+      "desktopAppId": null,
+      "containerImage": null
+    }
+  },
+  "backend": {
+    "profileKey": "backend-root-admin",
+    "ownerMode": "tenant",
+    "grantMode": "current",
+    "platform": "WEB",
+    "appId": "sdkwork-birdcoder2-portal-pc",
+    "tenantId": "100001",
+    "organizationId": "0",
+    "accessTokenPermissionScope": [
+      "iam:self"
+    ]
+  },
+  "runtime": {
+    "family": "web",
+    "framework": "react",
+    "runtimes": [
+      "WEB",
+      "BROWSER"
+    ],
+    "deliveryModes": [
+      "WEB_URL"
+    ],
+    "defaultPlatform": "WEB",
+    "defaultArchitecture": "universal",
+    "clientArchitectures": [
+      "pc-web"
+    ],
+    "supportedDeploymentProfiles": [
+      "standalone",
+      "cloud"
+    ],
+    "defaultDeploymentProfile": "standalone"
+  },
+  "media": {
+    "icons": {
+      "primary": {
+        "id": "sdkwork-birdcoder2-portal-pc-primary-icon",
+        "type": "ICON",
+        "purpose": "PRIMARY",
+        "url": "https://cdn.sdkwork.com/apps/sdkwork-birdcoder2-portal-pc/assets/icon-1024.png",
+        "platform": "APP",
+        "locale": "en-US",
+        "width": 1024,
+        "height": 1024,
+        "format": "PNG",
+        "fileSizeBytes": 524288,
+        "alphaChannel": false,
+        "sortOrder": 0,
+        "enabled": true,
+        "metadata": {
+          "generatedPlaceholder": true
+        }
+      },
+      "platform": [],
+      "metadata": {
+        "generatedPlaceholder": true
+      }
+    },
+    "screenshots": [
+      {
+        "id": "sdkwork-birdcoder2-portal-pc-web-screenshot",
+        "type": "SCREENSHOT",
+        "purpose": "CATALOG_SCREENSHOT",
+        "url": "https://cdn.sdkwork.com/apps/sdkwork-birdcoder2-portal-pc/media/web-screenshot.png",
+        "platform": "WEB",
+        "locale": "en-US",
+        "deviceClass": "BROWSER",
+        "displayType": "WEB_DESKTOP",
+        "width": 1920,
+        "height": 1080,
+        "format": "PNG",
+        "fileSizeBytes": 1048576,
+        "alphaChannel": false,
+        "caption": "BirdCoder2 Portal product screenshot.",
+        "sortOrder": 0,
+        "enabled": true,
+        "metadata": {
+          "generatedPlaceholder": true,
+          "altText": "BirdCoder2 Portal browser screenshot."
+        }
+      }
+    ],
+    "previews": [
+      {
+        "id": "sdkwork-birdcoder2-portal-pc-catalog-preview",
+        "type": "PREVIEW_IMAGE",
+        "purpose": "CATALOG_PREVIEW",
+        "url": "https://cdn.sdkwork.com/apps/sdkwork-birdcoder2-portal-pc/media/preview-cover.png",
+        "platform": "WEB",
+        "locale": "en-US",
+        "width": 1600,
+        "height": 900,
+        "format": "PNG",
+        "fileSizeBytes": 786432,
+        "alphaChannel": false,
+        "caption": "BirdCoder2 Portal preview.",
+        "sortOrder": 0,
+        "enabled": true,
+        "metadata": {
+          "generatedPlaceholder": true,
+          "altText": "BirdCoder2 Portal catalog preview cover."
+        }
+      }
+    ],
+    "metadata": {
+      "assetVersion": "0.1.0",
+      "defaultLocale": "en-US"
+    }
+  },
+  "publish": {
+    "status": "DRAFT",
+    "platforms": [
+      "WEB"
+    ],
+    "installPlatforms": [
+      "WEB"
+    ],
+    "config": {
+      "workspaceRoot": "apps/sdkwork-birdcoder2-portal-pc",
+      "framework": "react",
+      "managedBy": "sdkwork-birdcoder2-portal"
+    },
+    "defaultPackageId": "web-universal-dual-browser-zip",
+    "installSkill": {
+      "name": "sdkwork-skills-app"
+    },
+    "stores": [],
+    "storeUrl": "https://birdcoder.com"
+  },
+  "artifacts": {
+    "installConfig": {
+      "defaultPackageId": "web-universal-dual-browser-zip",
+      "installCommand": "sdkwork install sdkwork-birdcoder2-portal-pc",
+      "launchCommand": "sdkwork open sdkwork-birdcoder2-portal-pc",
+      "uninstallCommand": "sdkwork uninstall sdkwork-birdcoder2-portal-pc",
+      "packages": [
+        {
+          "id": "web-universal-dual-browser-zip",
+          "name": "BirdCoder2 Portal dual-profile browser bundle",
+          "description": "Static Vite bundle for the BirdCoder2 portal. The same artifact serves the standalone and cloud runtime profiles; the deployment profile is resolved at runtime.",
+          "sourceType": "BINARY_URL",
+          "packageFormat": "ZIP",
+          "platform": "WEB",
+          "targetPlatform": "web",
+          "clientArchitecture": "pc-web",
+          "architecture": "universal",
+          "runtimeTarget": "browser",
+          "profileBinding": "runtime-configurable",
+          "supportedDeploymentProfiles": [
+            "standalone",
+            "cloud"
+          ],
+          "defaultDeploymentProfile": "standalone",
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-birdcoder2-portal-pc/STABLE/0.1.0/web-universal-dual-browser-zip-0.1.0.zip",
+          "enabled": false,
+          "metadata": {
+            "releaseBuildDeferred": true,
+            "buildOutput": "apps/sdkwork-birdcoder2-portal-pc/dist/standalone/prod"
+          }
+        }
+      ]
+    }
+  },
+  "release": {
+    "currentVersion": "0.1.0",
+    "defaultChannel": "DEV",
+    "latest": {
+      "STABLE": "0.1.0",
+      "DEV": "0.1.0"
+    },
+    "notes": [
+      {
+        "version": "0.1.0",
+        "releaseChannel": "DEV",
+        "title": "BirdCoder2 Portal 0.1.0",
+        "summary": "Initial standards-aligned pure front-end PC application root.",
+        "content": "First SDKWork App Standard v3 manifest for the BirdCoder2 portal: browser-only runtime, dual deployment profile binding, and etc/ deployment projection.",
+        "highlights": [
+          "Manifest v3 identity, media, and artifact declarations",
+          "Dual-profile runtime-configurable browser bundle",
+          "etc/ deployment projection with ten authored runtime-env carriers"
+        ],
+        "packageIds": [
+          "web-universal-dual-browser-zip"
+        ],
+        "publishedAt": "2026-12-09T00:00:00Z",
+        "current": true,
+        "forceUpdate": false,
+        "minSupportedVersion": "0.1.0",
+        "metadata": {}
+      }
+    ]
+  },
+  "security": {
+    "checksumRequired": true,
+    "signatureRequired": true,
+    "sbomRequired": true
+  },
+  "metadata": {
+    "standardOwner": "sdkwork-platform",
+    "component": "sdkwork-birdcoder2-portal-pc",
+    "surface": "pc",
+    "runtimeFamily": "web",
+    "deploymentConfig": "etc/sdkwork.deployment.config.json"
+  }
+}

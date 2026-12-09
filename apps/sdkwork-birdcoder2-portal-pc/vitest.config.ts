@@ -1,0 +1,18 @@
+import { defineConfig } from 'vitest/config';
+
+/**
+ * Test configuration for the portal PC application root.
+ *
+ * Deliberately separate from `vite.config.ts`: the build config derives
+ * `dist/<deployment-profile>/<envAlias>/` from the mode and requires the deploy-time runtime document,
+ * neither of which a unit-test run should depend on. Tests resolve workspace packages through their
+ * real pnpm links, so no package-specifier aliases are declared here
+ * (APP_PC_ARCHITECTURE_SPEC.md section 2.0.1).
+ */
+export default defineConfig({
+  test: {
+    include: ['tests/**/*.test.ts', 'packages/*/tests/**/*.test.ts'],
+    environment: 'node',
+    passWithNoTests: false,
+  },
+});

@@ -1,31 +1,31 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { ADMIN_TRANSLATIONS } from '@sdkwork/birdcoder-pc-admin-core';
+import { test } from 'vitest';
+import { ADMIN_TRANSLATIONS } from '@sdkwork/birdcoder2-portal-pc-admin-core';
 import {
   DOWNLOAD_TRANSLATIONS,
   ECOSYSTEM_TRANSLATIONS,
   PAGES_TRANSLATIONS,
   TRANSLATIONS,
-} from '@sdkwork/birdcoder-pc-commons';
-import { CONSOLE_TRANSLATIONS } from '@sdkwork/birdcoder-pc-console-core';
+} from '@sdkwork/birdcoder2-portal-pc-commons';
+import { CONSOLE_TRANSLATIONS } from '@sdkwork/birdcoder2-portal-pc-console-core';
 import {
   GLOBAL_SEARCH_UI,
   PLATFORM_UI_COPY,
   SOCIAL_SECTION_COPY,
   SupportedLocale,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 import {
   API_REFERENCE_ENDPOINTS,
   MARKETPLACE_LISTINGS,
   MARKETPLACE_UI,
   SDK_REFERENCE_PACKAGES,
-} from '@sdkwork/birdcoder-pc-marketplace';
-import { POSTMAN_STUDIO_UI } from '@sdkwork/birdcoder-pc-postman';
+} from '@sdkwork/birdcoder2-portal-pc-marketplace';
+import { POSTMAN_STUDIO_UI } from '@sdkwork/birdcoder2-portal-pc-postman';
 import {
   AGENT_RUNTIME_SPECS,
   IDE_VISUAL_COPY,
   MULTI_AGENT_UI_COPY,
-} from '@sdkwork/birdcoder-pc-workbench';
+} from '@sdkwork/birdcoder2-portal-pc-workbench';
 
 const LOCALES: SupportedLocale[] = ['en', 'zh-CN', 'ja', 'es'];
 const HANZI_REGEX = /[\u4e00-\u9fff]/;

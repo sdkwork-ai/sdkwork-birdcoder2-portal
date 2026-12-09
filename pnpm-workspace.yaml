@@ -10,13 +10,6 @@ packages:
   # Add a row here only when a joined package.json declares the dependency.
   - "../sdkwork-sdk-commons/sdkwork-sdk-common-typescript"
 
-# Browser runtime-env bridge: `@sdkwork/sdk-common` is the SDK foundation that
-# reads the `SDKWORK_RUNTIME_ENV` browser bridge and passes a relative base URL
-# through as `same-origin-relative` (BROWSER_RUNTIME_ENV_SPEC.md sections 4-5).
-# It is a root dependency so the checker can resolve it from the repository root.
-onlyBuiltDependencies:
-  - esbuild
-
 catalogs:
   default:
     react: 19.2.8
@@ -29,3 +22,6 @@ catalogs:
     vitest: ^4.1.11
 
 linkWorkspacePackages: true
+
+allowBuilds:
+  esbuild: true

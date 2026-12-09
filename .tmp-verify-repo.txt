@@ -1,0 +1,53 @@
+verify-repo failed:
+  - apps/sdkwork-birdcoder2-portal-pc/pnpm-workspace.yaml: nested app-level pnpm-workspace.yaml is forbidden
+  - apps/sdkwork-birdcoder2-portal-pc/pnpm-workspace.yaml: non-root pnpm-workspace.yaml is forbidden; declare sibling packages at repository root only
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./sdk"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./modules"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./host"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./session"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./composition"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing src/composition/ or lib/composition/
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./sdk"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./modules"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./host"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./session"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./composition"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing src/composition/ or lib/composition/
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./sdk"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./modules"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./host"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./session"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./composition"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./sdk"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./modules"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./host"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./session"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core: core package @sdkwork/birdcoder2-portal-pc-core missing package.json exports["./composition"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing src/composition/ or lib/composition/
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./sdk"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./modules"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./host"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./session"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core: core package @sdkwork/birdcoder2-portal-pc-admin-core missing package.json exports["./composition"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing src/composition/ or lib/composition/
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./sdk"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./modules"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./host"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./session"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core: core package @sdkwork/birdcoder2-portal-pc-console-core missing package.json exports["./composition"]
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-admin-core/src/i18n/adminTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-commons/src/i18n/downloadTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-commons/src/i18n/ecosystemTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-commons/src/i18n/pagesTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-commons/src/i18n/translations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-console-core/src/i18n/consoleTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-core/src/i18n/platformUiTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-postman/src/i18n/postmanTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/src/i18n/downloadTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/src/i18n/ecosystemTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/src/i18n/pagesTranslations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/src/i18n/translations.ts: authored i18n source directory must start with a normalized BCP 47 locale such as zh-CN or en-US
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-capacitor/package.json: dependencies.@sdkwork/birdcoder2-portal-pc-core must use workspace:* or catalog: for SDKWork workspace packages; found *
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-electron/package.json: dependencies.@sdkwork/birdcoder2-portal-pc-core must use workspace:* or catalog: for SDKWork workspace packages; found *
+  - apps/sdkwork-birdcoder2-portal-pc/packages/sdkwork-birdcoder2-portal-pc-tauri/package.json: dependencies.@sdkwork/birdcoder2-portal-pc-core must use workspace:* or catalog: for SDKWork workspace packages; found *
+  - no sdkDependencies found in consumer core component.spec.json files

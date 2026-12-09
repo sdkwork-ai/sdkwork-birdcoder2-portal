@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   CONSOLE_PLATFORM_URL,
@@ -16,7 +16,7 @@ import {
   resolveAccentPalette,
   sanitizeCustomLogoUrl,
   sanitizeOpenPlatformTarget,
-} from '@sdkwork/birdcoder-pc-core';
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 test('resolveAccentPalette returns tech-blue as default and distinct palettes for orange/green', () => {
   const blue = resolveAccentPalette('tech-blue');

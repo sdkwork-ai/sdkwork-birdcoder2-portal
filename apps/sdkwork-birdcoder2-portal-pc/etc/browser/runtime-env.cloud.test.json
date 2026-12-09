@@ -1,0 +1,19 @@
+{
+  "environment": "test",
+  "deploymentProfile": "cloud",
+  "profileId": "cloud.test",
+  "runtimeTarget": "browser",
+  "browserOriginMode": "cross-origin",
+  "appVersion": "0.1.0",
+  "cloudApiBaseUrl": "https://api-test.sdkwork.com",
+  "cloudApiBaseUrls": [
+    "https://api-test.sdkwork.com"
+  ],
+  "appApiBaseUrl": "https://api-test.sdkwork.com",
+  "backendApiBaseUrl": "https://api-test.sdkwork.com",
+  "driveAppApiBaseUrl": "https://api-test.sdkwork.com",
+  "appbaseAppApiBaseUrl": "https://api-test.sdkwork.com",
+  "deployAppApiBaseUrl": "https://api-test.sdkwork.com",
+  "openApiBaseUrl": "https://api-test.sdkwork.com",
+  "sdkBaseUrl": "https://api-test.sdkwork.com"
+}

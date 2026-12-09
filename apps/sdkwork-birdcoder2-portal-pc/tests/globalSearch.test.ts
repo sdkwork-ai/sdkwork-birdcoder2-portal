@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { contributePagesSearch } from '@sdkwork/birdcoder-pc-capabilities';
+import { contributePagesSearch } from '@sdkwork/birdcoder2-portal-pc-capabilities';
 import {
   collectRegisteredSearchEntries,
   formatOemText,
@@ -12,9 +12,9 @@ import {
   registerSearchIndexContributor,
   searchGlobalIndex,
   SupportedLocale,
-} from '@sdkwork/birdcoder-pc-core';
-import { contributeMarketplaceSearch } from '@sdkwork/birdcoder-pc-marketplace';
-import { contributeWorkbenchSearch } from '@sdkwork/birdcoder-pc-workbench';
+} from '@sdkwork/birdcoder2-portal-pc-core';
+import { contributeMarketplaceSearch } from '@sdkwork/birdcoder2-portal-pc-marketplace';
+import { contributeWorkbenchSearch } from '@sdkwork/birdcoder2-portal-pc-workbench';
 
 registerSearchIndexContributor('workbench', contributeWorkbenchSearch);
 registerSearchIndexContributor('marketplace', contributeMarketplaceSearch);
