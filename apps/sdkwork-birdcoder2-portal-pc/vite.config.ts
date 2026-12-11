@@ -94,6 +94,10 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       // Workspace packages are source-linked, so Vite serves files outside the app root.
       fs: { allow: [appRoot, dependencyRoot] },
+      // Generated build output is never served by the dev server. Watching it crashes the
+      // dev server with EBUSY on Windows when a concurrent `pnpm build:pc:*` writes the same
+      // emitted asset the watcher is holding open.
+      watch: { ignored: ['**/dist/**'] },
     },
     build: {
       outDir: resolveBrowserDistOutDir(lifecycleEnvironment, deploymentProfile),
