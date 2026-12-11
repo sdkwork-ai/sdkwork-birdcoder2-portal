@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../packages/*/src";
+@source "../../../../sdkwork-appbase/packages/pc-react/foundation/sdkwork-appbase-pc-react/src";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

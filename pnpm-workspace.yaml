@@ -9,14 +9,26 @@ packages:
   # `workspace:*` from the importing package (PNPM_WORKSPACE_DEPENDENCY_SPEC.md).
   # Add a row here only when a joined package.json declares the dependency.
   - "../sdkwork-sdk-commons/sdkwork-sdk-common-typescript"
+  # Shared PC React foundation surface (`@sdkwork/appbase-pc-react`) plus the
+  # workspace packages its own manifest declares, so its `workspace:*` edges
+  # resolve instead of being rewritten (PNPM_WORKSPACE_DEPENDENCY_SPEC.md).
+  - "../sdkwork-appbase/packages/common/foundation/sdkwork-appbase-component-core"
+  - "../sdkwork-appbase/packages/common/foundation/sdkwork-runtime-bootstrap"
+  - "../sdkwork-appbase/packages/pc-react/foundation/sdkwork-appbase-pc-react"
+  - "../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry"
+  - "../sdkwork-iam/sdks/sdkwork-iam-app-sdk/sdkwork-iam-app-sdk-typescript"
+  - "../sdkwork-ui/sdkwork-ui-pc-react"
+  - "../sdkwork-utils/packages/sdkwork-utils-typescript"
 
 catalogs:
   default:
     react: 19.2.8
     react-dom: 19.2.8
+    "@testing-library/dom": 10.4.1
     "@types/react": 19.2.18
     "@types/react-dom": 19.2.5
     "@vitejs/plugin-react": ^5.0.4
+    lucide-react: ^0.546.0
     typescript: ^6.0.3
     vite: 8.2.2
     vitest: ^4.1.11

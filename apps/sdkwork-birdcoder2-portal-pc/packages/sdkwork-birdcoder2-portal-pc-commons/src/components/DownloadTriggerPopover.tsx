@@ -1,14 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Check, Clock, Copy, Download, QrCode, Smartphone, Tablet } from 'lucide-react';
 import {
-  Check,
-  ChevronRight,
-  Clock,
-  Copy,
-  Download,
-  QrCode,
-  Smartphone,
-  Tablet,
-} from 'lucide-react';
+  SdkworkDownloadMenu,
+  type SdkworkDownloadMenuGroup,
+  type SdkworkDownloadMenuLabels,
+  type SdkworkDownloadMenuOption,
+  type SdkworkDownloadMenuPlatform,
+} from '@sdkwork/appbase-pc-react/download';
 import {
   DESKTOP_OS_ORDER,
   DownloadArtifact,
@@ -40,6 +38,14 @@ export interface DownloadTriggerPopoverProps {
   onOpenAllOptions?: () => void;
 }
 
+type DeviceFilterId = 'all' | 'phone' | 'tablet';
+
+const DEVICE_FILTER_IDS: readonly DeviceFilterId[] = ['all', 'phone', 'tablet'];
+
+/**
+ * Platform marks are product identity, so they stay in the portal while the trigger,
+ * menu shell, hover timing, and keyboard behavior come from `@sdkwork/appbase-pc-react`.
+ */
 function OsIcon({ os }: { os: PlatformOsId }) {
   switch (os) {
     case 'macos':
@@ -87,10 +93,17 @@ function OsIcon({ os }: { os: PlatformOsId }) {
   }
 }
 
+/**
+ * Portal download surface.
+ *
+ * The interaction contract (hover timing, placement, keyboard, accessibility) is owned by
+ * `SdkworkDownloadMenu` in `@sdkwork/appbase-pc-react`; this adapter only maps the portal's
+ * artifact catalog, copy, and QR surfaces onto that contract.
+ */
 export function DownloadTriggerPopover({
   label,
   buttonClassName,
-  wrapperClassName = 'relative inline-flex',
+  wrapperClassName,
   popoverAlign = 'center',
   popoverPlacement = 'bottom',
   submenuSide,
@@ -102,15 +115,13 @@ export function DownloadTriggerPopover({
 }: DownloadTriggerPopoverProps) {
   const { locale, detectedPlatform, oemConfig, localizeBrandData } = usePreferences();
   const dl = localizeBrandData(DOWNLOAD_TRANSLATIONS[locale]);
+
   const [open, setOpen] = useState(false);
-  const [hoveredOs, setHoveredOs] = useState<PlatformOsId>(detectedPlatform.os);
-  const [deviceFilter, setDeviceFilter] = useState<'all' | 'phone' | 'tablet'>('all');
+  const [activeOs, setActiveOs] = useState<PlatformOsId>(detectedPlatform.os);
+  const [deviceFilter, setDeviceFilter] = useState<DeviceFilterId>('all');
   const [showSubmenuQr, setShowSubmenuQr] = useState(false);
   const [qrSelectedArtifactId, setQrSelectedArtifactId] = useState<string | null>(null);
   const [copiedQrLink, setCopiedQrLink] = useState(false);
-
-  const closeTimerRef = useRef<number | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const comingSoonPlatforms = oemConfig.comingSoonPlatforms;
   const defaultArtifact = resolveArtifact(detectedPlatform.os, detectedPlatform.arch);
@@ -130,152 +141,102 @@ export function DownloadTriggerPopover({
           .replace('{os}', dl.osRows[detectedPlatform.os].shortName)
           .replace('{arch}', resolvedArchShort));
 
-  const resolvedSubmenuSide: 'left' | 'right' =
-    submenuSide ?? (popoverAlign === 'right' ? 'left' : 'right');
+  const labels: SdkworkDownloadMenuLabels = {
+    menu: dl.allPlatformsTriggerAria,
+    comingSoon: dl.comingSoon.shortTag,
+    currentDevice: dl.currentDeviceTag,
+    allOptions: dl.allOptionsBtn,
+  };
 
-  const clearCloseTimer = () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
+  const updateOpen = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const activateOs = (os: PlatformOsId) => {
+    if (os !== activeOs) {
+      setShowSubmenuQr(false);
+      setQrSelectedArtifactId(null);
     }
+    setActiveOs(os);
   };
 
-  const selectHoverOs = (os: PlatformOsId) => {
-    setHoveredOs((prev) => {
-      if (prev !== os) {
-        setShowSubmenuQr(false);
-        setQrSelectedArtifactId(null);
-      }
-      return os;
-    });
-  };
-
-  const openMenu = () => {
-    clearCloseTimer();
-    setHoveredOs(detectedPlatform.os);
-    setShowSubmenuQr(false);
-    setOpen(true);
-    onOpenChange?.(true);
-  };
-
-  const scheduleClose = () => {
-    clearCloseTimer();
-    closeTimerRef.current = window.setTimeout(() => {
-      setOpen(false);
-      onOpenChange?.(false);
-    }, 180);
-  };
-
-  useEffect(() => {
-    return () => clearCloseTimer();
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-    const onClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onClickOutside);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onClickOutside);
-    };
-  }, [open]);
-
-  const handleTriggerDefaultDownload = () => {
+  const handleTriggerPrimary = () => {
     if (defaultArtifact.deliveryType === 'qr') {
-      clearCloseTimer();
-      selectHoverOs('miniprogram');
-      setOpen((prev) => {
-        const next = !prev;
-        onOpenChange?.(next);
-        return next;
-      });
+      activateOs('miniprogram');
+      updateOpen(!open);
       return;
     }
-    setOpen(false);
-    onOpenChange?.(false);
+    updateOpen(false);
     onDownloadArtifact(defaultArtifact);
   };
 
-  const handleSelectOsDefault = (os: PlatformOsId) => {
+  const handleSelectPlatform = (platformId: string) => {
+    const os = platformId as PlatformOsId;
     if (os === 'miniprogram') {
-      selectHoverOs('miniprogram');
+      activateOs('miniprogram');
       return;
     }
-    if (typeof window !== 'undefined' && window.innerWidth < 768 && hoveredOs !== os) {
-      selectHoverOs(os);
+    if (typeof window !== 'undefined' && window.innerWidth < 768 && activeOs !== os) {
+      activateOs(os);
       return;
     }
     const preferredArch = os === detectedPlatform.os ? detectedPlatform.arch : undefined;
     const artifact = resolveArtifact(os, preferredArch);
-    setOpen(false);
-    onOpenChange?.(false);
+    updateOpen(false);
     onDownloadArtifact(artifact);
   };
 
-  const handleSelectArtifact = (artifact: DownloadArtifact) => {
-    if (artifact.deliveryType === 'qr') return;
-    setOpen(false);
-    onOpenChange?.(false);
+  const handleSelectOption = (platformId: string, optionId: string) => {
+    const artifact = getArtifactsForOs(platformId as PlatformOsId).find((item) => item.id === optionId);
+    if (!artifact || artifact.deliveryType === 'qr') {
+      return;
+    }
+    updateOpen(false);
     onDownloadArtifact(artifact);
   };
 
-  const activeOsArtifacts = getArtifactsForOs(hoveredOs);
-  const isMobileHovered = isMobileOs(hoveredOs) && hoveredOs !== 'miniprogram';
-  const filteredSubmenuArtifacts = isMobileHovered
+  const activeOsArtifacts = getArtifactsForOs(activeOs);
+  const isMobileActive = isMobileOs(activeOs) && activeOs !== 'miniprogram';
+  const filteredActiveArtifacts = isMobileActive
     ? filterArtifactsByDeviceForm(activeOsArtifacts, deviceFilter)
     : activeOsArtifacts;
 
   const qrCandidateArtifacts = useMemo(
-    () => filteredSubmenuArtifacts.filter((item) => Boolean(item.qrUrl)),
-    [filteredSubmenuArtifacts],
+    () => filteredActiveArtifacts.filter((item) => Boolean(item.qrUrl)),
+    [filteredActiveArtifacts],
   );
+
   const activeQrArtifact =
-    qrCandidateArtifacts.find((item) => item.id === qrSelectedArtifactId) ??
-    qrCandidateArtifacts[0] ??
-    null;
+    qrCandidateArtifacts.find((item) => item.id === qrSelectedArtifactId)
+    ?? qrCandidateArtifacts[0]
+    ?? null;
 
   const activeQrUrl = useMemo(() => {
-    const raw =
-      activeQrArtifact?.qrUrl ?? `https://${oemConfig.websiteDomain}/download/${hoveredOs}`;
+    const raw = activeQrArtifact?.qrUrl ?? `https://${oemConfig.websiteDomain}/download/${activeOs}`;
     return raw.replace('birdcoder.dev', oemConfig.websiteDomain);
-  }, [activeQrArtifact?.qrUrl, hoveredOs, oemConfig.websiteDomain]);
+  }, [activeQrArtifact?.qrUrl, activeOs, oemConfig.websiteDomain]);
 
   const qrMatrix = useMemo(() => buildQrSvgData(activeQrUrl, 2), [activeQrUrl]);
 
-  const handleCopyInstallUrl = async (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCopyInstallUrl = async (event: React.MouseEvent) => {
+    event.stopPropagation();
     try {
       await navigator.clipboard.writeText(activeQrUrl);
     } catch {
-      // Clipboard fallback
+      // Clipboard fallback: the URL stays visible on the card.
     }
     setCopiedQrLink(true);
     window.setTimeout(() => setCopiedQrLink(false), 1800);
   };
 
-  const alignPositionClass =
-    popoverAlign === 'right'
-      ? 'right-0'
-      : popoverAlign === 'left'
-      ? 'left-0'
-      : 'left-1/2 -translate-x-1/2';
-
-  const placementPositionClass =
-    popoverPlacement === 'top' ? 'bottom-full mb-2.5' : 'top-full mt-2.5';
-
   const getDeviceBadgeText = (artifact: DownloadArtifact): string => {
-    if (artifact.deviceForm === 'tablet') return dl.deviceFormBadges.tablet;
-    if (artifact.deviceForm === 'phone') return dl.deviceFormBadges.phone;
+    if (artifact.deviceForm === 'tablet') {
+      return dl.deviceFormBadges.tablet;
+    }
+    if (artifact.deviceForm === 'phone') {
+      return dl.deviceFormBadges.phone;
+    }
     return dl.deviceFormBadges.all;
   };
 
@@ -300,458 +261,244 @@ export function DownloadTriggerPopover({
     }
   };
 
-  const renderOsRow = (os: PlatformOsId) => {
+  const toOption = (artifact: DownloadArtifact): SdkworkDownloadMenuOption => {
+    const copy = dl.artifactLabels[artifact.id];
+    const artifactComingSoon = isArtifactComingSoon(artifact, comingSoonPlatforms);
+    const isDetectedExact =
+      !artifactComingSoon
+      && detectedPlatform.os === artifact.os
+      && detectedPlatform.arch === artifact.arch;
+
+    return {
+      id: artifact.id,
+      label: copy?.label ?? artifact.pkgName,
+      description: copy?.sublabel ?? artifact.format,
+      status: artifactComingSoon ? 'coming-soon' : 'available',
+      highlighted: !isMobileActive && isDetectedExact,
+      badge: isMobileActive && !artifactComingSoon ? getDeviceBadgeText(artifact) : undefined,
+    };
+  };
+
+  const mobileChannelQrPanel =
+    isMobileActive
+    && showSubmenuQr
+    && !isOsComingSoon(activeOs, comingSoonPlatforms)
+    && activeQrArtifact ? (
+      <div
+        data-testid="mobile-channel-qr-popover"
+        onClick={(event) => event.stopPropagation()}
+        className="space-y-2"
+      >
+        {qrCandidateArtifacts.length > 1 && (
+          <div className="flex flex-wrap gap-1">
+            {qrCandidateArtifacts.map((item) => {
+              const active = activeQrArtifact.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setQrSelectedArtifactId(item.id)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-white dark:bg-[#142647] text-[#4B6488] dark:text-[#93ACD3]'
+                  }`}
+                >
+                  {getQrChannelPillLabel(item)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="rounded-xl bg-white dark:bg-[#122241] p-3 flex flex-col items-center text-center">
+          <div className="bg-white rounded-xl p-2 inline-flex items-center justify-center">
+            <svg
+              viewBox={`0 0 ${qrMatrix.viewBoxSize} ${qrMatrix.viewBoxSize}`}
+              className="w-[120px] h-[120px]"
+              shapeRendering="crispEdges"
+              role="img"
+              aria-label={dl.artifactLabels[activeQrArtifact.id]?.label ?? activeQrArtifact.pkgName}
+            >
+              <rect width={qrMatrix.viewBoxSize} height={qrMatrix.viewBoxSize} fill="#FFFFFF" />
+              <path d={qrMatrix.pathData} fill="#0B1B36" />
+            </svg>
+          </div>
+          <p className="mt-2 text-xs font-semibold text-[#0B1B36] dark:text-white">
+            {dl.artifactLabels[activeQrArtifact.id]?.label ?? activeQrArtifact.pkgName}
+          </p>
+          <p className="mt-0.5 text-[10.5px] leading-snug text-[#4B6488] dark:text-[#93ACD3]">
+            {dl.scanToMobileHint}
+          </p>
+          <div className="mt-2.5 w-full grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={handleCopyInstallUrl}
+              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF5FF] hover:bg-[#DFEAFE] dark:bg-[#182E57] dark:hover:bg-[#203D72] text-[10.5px] font-medium text-[#1D4ED8] dark:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {copiedQrLink ? (
+                <Check className="w-3 h-3 shrink-0" />
+              ) : (
+                <Copy className="w-3 h-3 shrink-0" />
+              )}
+              <span>{copiedQrLink ? dl.copiedInstallLinkBtn : dl.copyInstallLinkBtn}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectOption(activeOs, activeQrArtifact.id)}
+              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-[10.5px] font-medium text-white transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3 h-3 shrink-0" />
+              <span>
+                {dl.deviceFormBadges[
+                  activeQrArtifact.deviceForm === 'tablet'
+                    ? 'tablet'
+                    : activeQrArtifact.deviceForm === 'phone'
+                    ? 'phone'
+                    : 'all'
+                ]}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    ) : undefined;
+
+  const buildPlatform = (os: PlatformOsId): SdkworkDownloadMenuPlatform => {
     const meta = dl.osRows[os];
-    const isCurrentDevice = detectedPlatform.os === os;
-    const isHovered = hoveredOs === os;
     const osComingSoon = isOsComingSoon(os, comingSoonPlatforms);
     const artifacts = getArtifactsForOs(os);
     const isRowMobile = isMobileOs(os) && os !== 'miniprogram';
-    const visibleMobileAccordionArtifacts = isRowMobile
+    const isActiveOs = os === activeOs;
+    const rowArtifacts = isRowMobile
       ? filterArtifactsByDeviceForm(artifacts, deviceFilter)
       : artifacts;
-    const hasSubmenu = artifacts.length >= 1;
 
-    return (
-      <div
-        key={os}
-        onMouseEnter={() => selectHoverOs(os)}
-        className="relative"
-      >
-        <button
-          type="button"
-          data-testid={`download-os-row-${os}`}
-          onClick={() => handleSelectOsDefault(os)}
-          onFocus={() => selectHoverOs(os)}
-          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-            osComingSoon
-              ? isHovered
-                ? 'bg-white/90 dark:bg-[#142544] text-[#4B6488] dark:text-[#CBD5E1]'
-                : 'bg-white/45 dark:bg-[#101D36]/60 text-[#4B6488] dark:text-[#93ACD3] hover:bg-white/90 dark:hover:bg-[#142544]'
-              : isHovered
-              ? 'bg-white dark:bg-[#172F59] text-[#0B1B36] dark:text-white'
-              : 'bg-white/65 dark:bg-[#122241]/70 text-[#0B1B36] dark:text-[#E2ECFF] hover:bg-white dark:hover:bg-[#172F59]'
-          }`}
-        >
-          <span className="inline-flex items-center gap-2.5 min-w-0">
-            <span
-              className={
-                osComingSoon
-                  ? 'text-[#B45309] dark:text-[#FBBF24]'
-                  : 'text-[#2563EB] dark:text-[#38BDF8]'
-              }
-            >
-              <OsIcon os={os} />
-            </span>
-            <span className="truncate">{meta.rowLabel}</span>
-          </span>
+    const platform: SdkworkDownloadMenuPlatform = {
+      id: os,
+      label: meta.rowLabel,
+      icon: <OsIcon os={os} />,
+      status: osComingSoon ? 'coming-soon' : 'available',
+      current: detectedPlatform.os === os && os !== 'miniprogram',
+      badge:
+        os === 'miniprogram' && !osComingSoon ? dl.miniProgramQr.instantBadge : undefined,
+      submenuTitle: osComingSoon
+        ? `${meta.shortName} · ${dl.comingSoon.shortTag}`
+        : os === 'miniprogram'
+        ? `${meta.shortName} · ${dl.miniProgramQr.instantBadge}`
+        : isRowMobile
+        ? `${meta.shortName} · ${dl.mobileSubmenuTitle}`
+        : `${meta.shortName} · ${dl.archSubmenuTitle}`,
+      submenuHint: osComingSoon
+        ? dl.comingSoon.roadmapNote
+        : os === 'miniprogram'
+        ? dl.miniProgramQr.directScanTitle
+        : isRowMobile
+        ? dl.mobileSubmenuHint
+        : dl.selectArchHint,
+    };
 
-          <span className="inline-flex items-center gap-1.5 shrink-0">
-            {osComingSoon ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24] whitespace-nowrap">
-                <Clock className="w-3 h-3 shrink-0" />
-                <span>{dl.comingSoon.shortTag}</span>
-              </span>
-            ) : (
-              <>
-                {os === 'miniprogram' && (
-                  <span className="text-[11px] font-medium text-[#2563EB] dark:text-[#38BDF8] whitespace-nowrap">
-                    {dl.miniProgramQr.instantBadge}
-                  </span>
-                )}
-                {isCurrentDevice && os !== 'miniprogram' && (
-                  <span className="text-[11px] font-medium text-[#2563EB] dark:text-[#38BDF8] whitespace-nowrap">
-                    {dl.currentDeviceTag}
-                  </span>
-                )}
-              </>
-            )}
-            {hasSubmenu && (
-              <ChevronRight className="w-3.5 h-3.5 text-[#4B6488] dark:text-[#93ACD3]" />
-            )}
-          </span>
-        </button>
+    if (os === 'miniprogram' && !osComingSoon) {
+      return {
+        ...platform,
+        panel: <MiniProgramQrCard variant="compact" testId="miniprogram-qr-popover" />,
+        compactPanel: <MiniProgramQrCard variant="compact" testId="miniprogram-qr-mobile" />,
+      };
+    }
 
-        {isHovered && (
-          <div className="md:hidden mt-1.5 ml-2 pl-2 space-y-1.5">
-            {os === 'miniprogram' && !osComingSoon ? (
-              <MiniProgramQrCard variant="compact" testId="miniprogram-qr-mobile" />
-            ) : (
-              <>
-                {isRowMobile && !osComingSoon && (
-                  <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-white/80 dark:bg-[#101F3A]">
-                    {(['all', 'phone', 'tablet'] as const).map((formKey) => (
-                      <button
-                        key={formKey}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeviceFilter(formKey);
-                        }}
-                        className={`px-1.5 py-1 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
-                          deviceFilter === formKey
-                            ? 'bg-[#2563EB] text-white'
-                            : 'text-[#4B6488] dark:text-[#93ACD3]'
-                        }`}
-                      >
-                        {dl.deviceFormFilter[formKey]}
-                      </button>
-                    ))}
-                  </div>
-                )}
+    const options = rowArtifacts.map(toOption);
 
-                {visibleMobileAccordionArtifacts.map((artifact) => {
-                  const copy = dl.artifactLabels[artifact.id];
-                  const artifactComingSoon = isArtifactComingSoon(artifact, comingSoonPlatforms);
-                  const isDetectedExact =
-                    !artifactComingSoon &&
-                    detectedPlatform.os === artifact.os &&
-                    detectedPlatform.arch === artifact.arch;
-                  return (
-                    <button
-                      key={artifact.id}
-                      type="button"
-                      onClick={() => handleSelectArtifact(artifact)}
-                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[11px] bg-[#E4EEFE] dark:bg-[#142647] text-[#0B1B36] dark:text-white hover:bg-[#D5E5FD] dark:hover:bg-[#1C3666] transition-colors cursor-pointer"
-                    >
-                      <span className="truncate font-medium">{copy?.label ?? artifact.pkgName}</span>
-                      {artifactComingSoon ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#B45309] dark:text-[#FBBF24] shrink-0">
-                          <Clock className="w-3 h-3 shrink-0" />
-                          <span>{dl.comingSoon.shortTag}</span>
-                        </span>
-                      ) : isRowMobile ? (
-                        <span className="text-[10px] font-medium text-[#2563EB] dark:text-[#38BDF8] shrink-0">
-                          {getDeviceBadgeText(artifact)}
-                        </span>
-                      ) : (
-                        isDetectedExact && (
-                          <span className="text-[10px] text-[#2563EB] dark:text-[#38BDF8] shrink-0">
-                            {dl.currentDeviceTag}
-                          </span>
-                        )
-                      )}
-                    </button>
-                  );
-                })}
-                {os === 'linux' && (
-                  <p className="px-2.5 py-1.5 rounded-lg bg-[#E4EEFE]/70 dark:bg-[#101F3A] text-[10.5px] leading-snug text-[#4B6488] dark:text-[#93ACD3] whitespace-pre-line">
-                    {dl.linuxStoreNote}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    );
+    if (isRowMobile && !osComingSoon) {
+      platform.filter = {
+        options: DEVICE_FILTER_IDS.map((filterId) => ({
+          id: filterId,
+          label: dl.deviceFormFilter[filterId],
+          icon:
+            filterId === 'phone' ? (
+              <Smartphone className="w-3 h-3 shrink-0" />
+            ) : filterId === 'tablet' ? (
+              <Tablet className="w-3 h-3 shrink-0" />
+            ) : undefined,
+        })),
+        value: deviceFilter,
+        onChange: (filterId) => setDeviceFilter(filterId as DeviceFilterId),
+      };
+      platform.options = options;
+      platform.submenuAction =
+        qrCandidateArtifacts.length > 0 ? (
+          <button
+            type="button"
+            data-testid="submenu-qr-toggle"
+            onClick={(event) => {
+              event.stopPropagation();
+              setShowSubmenuQr((prev) => !prev);
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              showSubmenuQr
+                ? 'bg-[#2563EB] text-white'
+                : 'bg-white dark:bg-[#142647] text-[#1D4ED8] dark:text-[#7DD3FC] hover:bg-[#DCE8FE] dark:hover:bg-[#1B335E]'
+            }`}
+          >
+            <QrCode className="w-3 h-3 shrink-0" />
+            <span>{showSubmenuQr ? dl.hideQrBtn : dl.toggleQrBtn}</span>
+          </button>
+        ) : undefined;
+    } else {
+      platform.options = options;
+    }
+
+    if (os === 'linux') {
+      platform.note = dl.linuxStoreNote;
+    }
+
+    if (isActiveOs && isRowMobile && showSubmenuQr && !osComingSoon) {
+      platform.panel = mobileChannelQrPanel;
+    }
+
+    return platform;
   };
 
+  const groups: readonly SdkworkDownloadMenuGroup[] = [
+    {
+      id: 'desktop',
+      heading: dl.desktopHeading,
+      platforms: DESKTOP_OS_ORDER.map(buildPlatform),
+    },
+    {
+      id: 'mobile',
+      heading: dl.mobileHeading,
+      platforms: MOBILE_OS_ORDER.map(buildPlatform),
+    },
+  ];
+
   return (
-    <div
-      ref={containerRef}
-      onMouseEnter={openMenu}
-      onMouseLeave={scheduleClose}
-      className={wrapperClassName}
-    >
-      <button
-        type="button"
-        data-testid={triggerTestId}
-        onClick={handleTriggerDefaultDownload}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            openMenu();
-          }
-        }}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={
-          buttonClassName ??
-          'w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-[14.5px] font-medium text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-full transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]'
-        }
-      >
-        {showIcon &&
-          (isDefaultComingSoon ? (
-            <Clock className="w-4 h-4 shrink-0" />
-          ) : (
-            <Download className="w-4 h-4 shrink-0" />
-          ))}
-        <span>{autoButtonLabel}</span>
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          data-testid="download-popover-menu"
-          aria-label={dl.allPlatformsTriggerAria}
-          onMouseEnter={clearCloseTimer}
-          onMouseLeave={scheduleClose}
-          className={`absolute ${placementPositionClass} ${alignPositionClass} z-50 w-[308px] sm:w-[342px] max-h-[72vh] overflow-y-auto md:max-h-none md:overflow-visible codex-scroll rounded-2xl bg-[#EFF5FF] dark:bg-[#0D1A33] ring-1 ring-[#0B1B36]/[0.1] dark:ring-white/[0.11] shadow-[0_22px_54px_-14px_rgba(4,11,24,0.28)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)] p-3 text-left`}
-        >
-          <div className="space-y-1.5">
-            <p className="px-2 pt-0.5 text-[11px] font-semibold text-[#4B6488] dark:text-[#93ACD3]">
-              {dl.desktopHeading}
-            </p>
-            <div className="space-y-1">
-              {DESKTOP_OS_ORDER.map((os) => renderOsRow(os))}
-            </div>
-          </div>
-
-          <div className="mt-3 pt-2.5 space-y-1.5">
-            <p className="px-2 text-[11px] font-semibold text-[#4B6488] dark:text-[#93ACD3]">
-              {dl.mobileHeading}
-            </p>
-            <div className="space-y-1">
-              {MOBILE_OS_ORDER.map((os) => renderOsRow(os))}
-            </div>
-          </div>
-
-          {onOpenAllOptions && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onOpenAllOptions();
-              }}
-              className="mt-3 w-full px-3 py-2 rounded-xl bg-[#E1ECFE] hover:bg-[#D3E3FD] dark:bg-[#142647] dark:hover:bg-[#1A3361] text-[11px] font-medium text-[#1D4ED8] dark:text-[#7DD3FC] text-center transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {dl.allOptionsBtn}
-            </button>
-          )}
-
-          <div
-            data-testid="download-arch-submenu"
-            onMouseEnter={clearCloseTimer}
-            className={`hidden md:block absolute ${
-              popoverPlacement === 'top' ? 'bottom-0 pb-3' : 'top-0 pt-3'
-            } ${resolvedSubmenuSide === 'left' ? 'right-full pr-2.5' : 'left-full pl-2.5'}`}
-          >
-            <div className="w-[316px] rounded-2xl bg-[#EFF5FF] dark:bg-[#0D1A33] ring-1 ring-[#0B1B36]/[0.1] dark:ring-white/[0.11] shadow-[0_22px_54px_-14px_rgba(4,11,24,0.28)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)] p-3">
-              {/* Submenu Header */}
-              <div className="px-1.5 pb-2 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold text-[#2563EB] dark:text-[#38BDF8] truncate">
-                    {isOsComingSoon(hoveredOs, comingSoonPlatforms)
-                      ? `${dl.osRows[hoveredOs].shortName} · ${dl.comingSoon.shortTag}`
-                      : hoveredOs === 'miniprogram'
-                      ? `${dl.osRows.miniprogram.shortName} · ${dl.miniProgramQr.instantBadge}`
-                      : isMobileHovered
-                      ? `${dl.osRows[hoveredOs].shortName} · ${dl.mobileSubmenuTitle}`
-                      : `${dl.osRows[hoveredOs].shortName} · ${dl.archSubmenuTitle}`}
-                  </p>
-                  <p className="text-[10.5px] text-[#4B6488] dark:text-[#93ACD3] leading-snug mt-0.5">
-                    {isOsComingSoon(hoveredOs, comingSoonPlatforms)
-                      ? dl.comingSoon.roadmapNote
-                      : hoveredOs === 'miniprogram'
-                      ? dl.miniProgramQr.directScanTitle
-                      : isMobileHovered
-                      ? dl.mobileSubmenuHint
-                      : dl.selectArchHint}
-                  </p>
-                </div>
-
-                {isMobileHovered &&
-                  !isOsComingSoon(hoveredOs, comingSoonPlatforms) &&
-                  qrCandidateArtifacts.length > 0 && (
-                    <button
-                      type="button"
-                      data-testid="submenu-qr-toggle"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowSubmenuQr((prev) => !prev);
-                      }}
-                      className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                        showSubmenuQr
-                          ? 'bg-[#2563EB] text-white'
-                          : 'bg-white dark:bg-[#142647] text-[#1D4ED8] dark:text-[#7DD3FC] hover:bg-[#DCE8FE] dark:hover:bg-[#1B335E]'
-                      }`}
-                    >
-                      <QrCode className="w-3 h-3 shrink-0" />
-                      <span>{showSubmenuQr ? dl.hideQrBtn : dl.toggleQrBtn}</span>
-                    </button>
-                  )}
-              </div>
-
-              {/* Mobile Phone / Tablet Form Factor Filter */}
-              {isMobileHovered &&
-                !showSubmenuQr &&
-                !isOsComingSoon(hoveredOs, comingSoonPlatforms) && (
-                  <div
-                    data-testid="submenu-device-filter"
-                    className="mb-2 grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/80 dark:bg-[#122241]"
-                  >
-                    {(['all', 'phone', 'tablet'] as const).map((formKey) => {
-                      const active = deviceFilter === formKey;
-                      return (
-                        <button
-                          key={formKey}
-                          type="button"
-                          data-testid={`submenu-filter-${formKey}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeviceFilter(formKey);
-                          }}
-                          className={`inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg text-[10.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                            active
-                              ? 'bg-[#2563EB] text-white'
-                              : 'text-[#4B6488] dark:text-[#93ACD3] hover:text-[#0B1B36] dark:hover:text-white'
-                          }`}
-                        >
-                          {formKey === 'phone' && <Smartphone className="w-3 h-3 shrink-0" />}
-                          {formKey === 'tablet' && <Tablet className="w-3 h-3 shrink-0" />}
-                          <span>{dl.deviceFormFilter[formKey]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-              {/* Submenu Body */}
-              {hoveredOs === 'miniprogram' && !isOsComingSoon('miniprogram', comingSoonPlatforms) ? (
-                <MiniProgramQrCard variant="compact" testId="miniprogram-qr-popover" />
-              ) : isMobileHovered &&
-                showSubmenuQr &&
-                !isOsComingSoon(hoveredOs, comingSoonPlatforms) &&
-                activeQrArtifact ? (
-                <div
-                  data-testid="mobile-channel-qr-popover"
-                  onClick={(e) => e.stopPropagation()}
-                  className="space-y-2"
-                >
-                  {qrCandidateArtifacts.length > 1 && (
-                    <div className="flex flex-wrap gap-1">
-                      {qrCandidateArtifacts.map((item) => {
-                        const active = activeQrArtifact.id === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setQrSelectedArtifactId(item.id)}
-                            className={`px-2 py-1 rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-[#2563EB] text-white'
-                                : 'bg-white dark:bg-[#142647] text-[#4B6488] dark:text-[#93ACD3]'
-                            }`}
-                          >
-                            {getQrChannelPillLabel(item)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="rounded-xl bg-white dark:bg-[#122241] p-3 flex flex-col items-center text-center">
-                    <div className="bg-white rounded-xl p-2 inline-flex items-center justify-center">
-                      <svg
-                        viewBox={`0 0 ${qrMatrix.viewBoxSize} ${qrMatrix.viewBoxSize}`}
-                        className="w-[120px] h-[120px]"
-                        shapeRendering="crispEdges"
-                        role="img"
-                        aria-label={dl.artifactLabels[activeQrArtifact.id]?.label ?? activeQrArtifact.pkgName}
-                      >
-                        <rect width={qrMatrix.viewBoxSize} height={qrMatrix.viewBoxSize} fill="#FFFFFF" />
-                        <path d={qrMatrix.pathData} fill="#0B1B36" />
-                      </svg>
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-[#0B1B36] dark:text-white">
-                      {dl.artifactLabels[activeQrArtifact.id]?.label ?? activeQrArtifact.pkgName}
-                    </p>
-                    <p className="mt-0.5 text-[10.5px] leading-snug text-[#4B6488] dark:text-[#93ACD3]">
-                      {dl.scanToMobileHint}
-                    </p>
-                    <div className="mt-2.5 w-full grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={handleCopyInstallUrl}
-                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF5FF] hover:bg-[#DFEAFE] dark:bg-[#182E57] dark:hover:bg-[#203D72] text-[10.5px] font-medium text-[#1D4ED8] dark:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        {copiedQrLink ? (
-                          <Check className="w-3 h-3 shrink-0" />
-                        ) : (
-                          <Copy className="w-3 h-3 shrink-0" />
-                        )}
-                        <span>
-                          {copiedQrLink ? dl.copiedInstallLinkBtn : dl.copyInstallLinkBtn}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectArtifact(activeQrArtifact)}
-                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-[10.5px] font-medium text-white transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Download className="w-3 h-3 shrink-0" />
-                        <span>{dl.deviceFormBadges[activeQrArtifact.deviceForm === 'tablet' ? 'tablet' : activeQrArtifact.deviceForm === 'phone' ? 'phone' : 'all']}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {filteredSubmenuArtifacts.map((artifact) => {
-                    const copy = dl.artifactLabels[artifact.id];
-                    const artifactComingSoon = isArtifactComingSoon(artifact, comingSoonPlatforms);
-                    const isDetectedExact =
-                      !artifactComingSoon &&
-                      !isMobileHovered &&
-                      detectedPlatform.os === artifact.os &&
-                      detectedPlatform.arch === artifact.arch;
-
-                    return (
-                      <button
-                        key={artifact.id}
-                        type="button"
-                        data-testid={`download-artifact-${artifact.id}`}
-                        onClick={() => handleSelectArtifact(artifact)}
-                        className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${
-                          isDetectedExact
-                            ? 'bg-[#2563EB] text-white'
-                            : 'bg-white dark:bg-[#142647] text-[#0B1B36] dark:text-white hover:bg-[#E1ECFE] dark:hover:bg-[#1B335E]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium leading-snug">
-                            {copy?.label ?? artifact.pkgName}
-                          </span>
-                          {artifactComingSoon ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#B45309] dark:text-[#FBBF24] shrink-0">
-                              <Clock className="w-3 h-3 shrink-0" />
-                              <span>{dl.comingSoon.shortTag}</span>
-                            </span>
-                          ) : isMobileHovered ? (
-                            <span className="text-[10px] font-medium text-[#2563EB] dark:text-[#38BDF8] shrink-0 whitespace-nowrap">
-                              {getDeviceBadgeText(artifact)}
-                            </span>
-                          ) : (
-                            isDetectedExact && (
-                              <span className="text-[10px] font-medium text-[#BAE6FD] shrink-0">
-                                {dl.currentDeviceTag}
-                              </span>
-                            )
-                          )}
-                        </div>
-                        <div
-                          className={`mt-0.5 flex items-center justify-between gap-2 text-[10.5px] ${
-                            isDetectedExact ? 'text-white/80' : 'text-[#4B6488] dark:text-[#93ACD3]'
-                          }`}
-                        >
-                          <span>{copy?.sublabel ?? artifact.format}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {hoveredOs === 'linux' && (
-                <div className="mt-2.5 rounded-xl bg-white/85 dark:bg-[#122241] px-3 py-2.5 text-[11px] leading-relaxed text-[#4B6488] dark:text-[#93ACD3] whitespace-pre-line">
-                  {dl.linuxStoreNote}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <SdkworkDownloadMenu
+      activePlatformId={activeOs}
+      align={popoverAlign}
+      groups={groups}
+      labels={labels}
+      onActivePlatformChange={(platformId) => activateOs(platformId as PlatformOsId)}
+      onOpenAllOptions={onOpenAllOptions}
+      onOpenChange={updateOpen}
+      onSelectOption={handleSelectOption}
+      onSelectPlatform={handleSelectPlatform}
+      onTriggerPrimary={handleTriggerPrimary}
+      open={open}
+      panelClassName="codex-scroll"
+      placement={popoverPlacement}
+      showTriggerIcon={showIcon}
+      submenuSide={submenuSide}
+      testIds={{
+        trigger: triggerTestId,
+        menu: 'download-popover-menu',
+        submenu: 'download-arch-submenu',
+        platformRow: (platformId) => `download-os-row-${platformId}`,
+        option: (_platformId, optionId) => `download-artifact-${optionId}`,
+      }}
+      triggerClassName={buttonClassName}
+      triggerIcon={isDefaultComingSoon ? <Clock className="w-4 h-4 shrink-0" /> : undefined}
+      triggerLabel={autoButtonLabel}
+      wrapperClassName={wrapperClassName}
+    />
   );
 }
