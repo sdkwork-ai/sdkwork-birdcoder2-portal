@@ -10,7 +10,7 @@ import {
   LOCALE_OPTIONS,
   ONLINE_EXPERIENCE_URL,
   PageId,
-  parseHashToRoute,
+  parseRouteHref,
   PLATFORM_UI_COPY,
   SurfaceId,
   THEME_OPTIONS,
@@ -20,7 +20,6 @@ import { FooterSocialBar } from './FooterSocialBar';
 interface FooterProps {
   onNavigatePage: (page: PageId, sectionAnchor?: string | null, surface?: SurfaceId) => void;
   onNavigateHash: (hash: string) => void;
-  onOpenDownload: () => void;
   onDownloadArtifact: (artifact: DownloadArtifact) => void;
   onSelectSurface: (surface: SurfaceId) => void;
 }
@@ -28,7 +27,6 @@ interface FooterProps {
 export function Footer({
   onNavigatePage,
   onNavigateHash,
-  onOpenDownload,
   onDownloadArtifact,
   onSelectSurface,
 }: FooterProps) {
@@ -53,7 +51,7 @@ export function Footer({
     if (surface) {
       onSelectSurface(surface);
     }
-    const parsed = parseHashToRoute(href);
+    const parsed = parseRouteHref(href);
     onNavigatePage(parsed.page, parsed.sectionAnchor, surface);
   };
 
@@ -79,12 +77,11 @@ export function Footer({
               submenuSide="left"
               triggerTestId="footer-download-trigger"
               onDownloadArtifact={onDownloadArtifact}
-              onOpenAllOptions={onOpenDownload}
             />
 
             <a
-              href="#/products/cli-ide"
-              onClick={(e) => handleLinkClick(e, '#/products/cli-ide', 'cli')}
+              href="/products/cli-ide"
+              onClick={(e) => handleLinkClick(e, '/products/cli-ide', 'cli')}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-[#DCE8FE] dark:bg-[#142647] dark:hover:bg-[#1C3563] text-sm font-medium text-[#0B1B36] dark:text-white transition-colors whitespace-nowrap"
             >
               <span>{t.footer.secondaryCta}</span>
@@ -125,9 +122,9 @@ export function Footer({
               </p>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                 {[
-                  { hash: '#overview', label: platformCopy.appSurfaceLink },
-                  { hash: '#/console/workspace', label: platformCopy.consoleSurfaceLink },
-                  { hash: '#/admin/operations', label: platformCopy.adminSurfaceLink },
+                  { hash: '/', label: platformCopy.appSurfaceLink },
+                  { hash: '/console/workspace', label: platformCopy.consoleSurfaceLink },
+                  { hash: '/admin/operations', label: platformCopy.adminSurfaceLink },
                 ].map((surfaceLink, idx) => (
                   <React.Fragment key={surfaceLink.hash}>
                     {idx > 0 && (
@@ -248,22 +245,22 @@ export function Footer({
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5">
             <span>{t.footer.copyright}</span>
             <a
-              href="#/legal/terms"
-              onClick={(e) => handleLinkClick(e, '#/legal/terms')}
+              href="/legal/terms"
+              onClick={(e) => handleLinkClick(e, '/legal/terms')}
               className="hover:text-[#0B1B36] dark:hover:text-white transition-colors"
             >
               {t.footer.terms}
             </a>
             <a
-              href="#/legal/privacy"
-              onClick={(e) => handleLinkClick(e, '#/legal/privacy')}
+              href="/legal/privacy"
+              onClick={(e) => handleLinkClick(e, '/legal/privacy')}
               className="hover:text-[#0B1B36] dark:hover:text-white transition-colors"
             >
               {t.footer.privacy}
             </a>
             <a
-              href="#/company/compliance"
-              onClick={(e) => handleLinkClick(e, '#/company/compliance')}
+              href="/company/compliance"
+              onClick={(e) => handleLinkClick(e, '/company/compliance')}
               className="hover:text-[#0B1B36] dark:hover:text-white transition-colors"
             >
               {t.footer.security}

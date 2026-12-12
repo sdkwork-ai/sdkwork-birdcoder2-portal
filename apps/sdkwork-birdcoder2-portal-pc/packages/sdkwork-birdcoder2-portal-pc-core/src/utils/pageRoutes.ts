@@ -440,71 +440,144 @@ export function getRouteSurface(page: PageId): SurfaceKind {
   return 'app';
 }
 
+/**
+ * Route parsing for the portal's default History routing.
+ *
+ * Canonical hrefs are paths (`/products/app`, `/legal/terms`, `/#pricing` for a home
+ * section). Legacy hash hrefs (`#/products/app`, `#overview`) still parse so shared old
+ * links and not-yet-migrated data keep working; the app shell rewrites a legacy hash URL
+ * to its path form on load. External URLs never resolve to an internal page here — callers
+ * that hand an external target to the router get `home`, matching the previous behavior.
+ */
+export function parseRouteHref(input: string): {
+  page: PageId;
+  sectionAnchor: string | null;
+} {
+  const cleaned = (input || '').trim();
+  if (!cleaned || cleaned === '#' || cleaned === '/') {
+    return { page: 'home', sectionAnchor: null };
+  }
+  if (/^https?:\/\//i.test(cleaned)) {
+    return { page: 'home', sectionAnchor: null };
+  }
+
+  // In-page anchor (`#pricing`): a home section, not a page navigation.
+  if (cleaned.startsWith('#') && !cleaned.startsWith('#/')) {
+    const anchor = cleaned.slice(1).split('?')[0];
+    return { page: 'home', sectionAnchor: anchor || null };
+  }
+
+  const pathPart = cleaned.startsWith('#/') ? cleaned.slice(1) : cleaned;
+  const [beforeHash, hashPart] = pathPart.split('#');
+  const [rawPath] = beforeHash.split('?');
+  const candidate = rawPath.replace(/^\/+/, '').replace(/\/+$/, '');
+
+  if (!candidate) {
+    return { page: 'home', sectionAnchor: hashPart || null };
+  }
+  if (
+    isDedicatedPageId(candidate) ||
+    isConsolePageId(candidate) ||
+    isAdminPageId(candidate)
+  ) {
+    return { page: candidate, sectionAnchor: null };
+  }
+  if (candidate === 'console') {
+    return { page: 'console/workspace', sectionAnchor: null };
+  }
+  if (candidate === 'admin') {
+    return { page: 'admin/operations', sectionAnchor: null };
+  }
+  return { page: 'home', sectionAnchor: hashPart || null };
+}
+
+/** @deprecated Legacy hash alias of {@link parseRouteHref}; kept for old links/data. */
 export function parseHashToRoute(hash: string): {
   page: PageId;
   sectionAnchor: string | null;
 } {
-  const cleaned = (hash || '').trim();
-  if (!cleaned || cleaned === '#') {
-    return { page: 'home', sectionAnchor: null };
-  }
-
-  if (cleaned.startsWith('#/')) {
-    const [rawPath] = cleaned.slice(2).split('?');
-    const candidate = rawPath.replace(/\/+$/, '');
-    if (
-      isDedicatedPageId(candidate) ||
-      isConsolePageId(candidate) ||
-      isAdminPageId(candidate)
-    ) {
-      return { page: candidate, sectionAnchor: null };
-    }
-    if (candidate === 'console') {
-      return { page: 'console/workspace', sectionAnchor: null };
-    }
-    if (candidate === 'admin') {
-      return { page: 'admin/operations', sectionAnchor: null };
-    }
-    return { page: 'home', sectionAnchor: null };
-  }
-
-  if (cleaned.startsWith('#')) {
-    const anchor = cleaned.slice(1);
-    return { page: 'home', sectionAnchor: anchor || null };
-  }
-
-  const [barePath] = cleaned.split('?');
-  const bareCandidate = barePath.replace(/\/+$/, '');
-  if (
-    isDedicatedPageId(bareCandidate) ||
-    isConsolePageId(bareCandidate) ||
-    isAdminPageId(bareCandidate)
-  ) {
-    return { page: bareCandidate, sectionAnchor: null };
-  }
-
-  return { page: 'home', sectionAnchor: null };
+  return parseRouteHref(hash);
 }
 
-export function parseHashQueryParams(hash: string): URLSearchParams {
-  const qIdx = (hash || '').indexOf('?');
+/** Parse a bare `location.pathname` (e.g. `/products/appstore`) into a route. */
+export function parsePathToRoute(pathname: string): {
+  page: PageId;
+  sectionAnchor: string | null;
+} {
+  return parseRouteHref(pathname);
+}
+
+export interface ResolvedLocationRoute {
+  page: PageId;
+  sectionAnchor: string | null;
+  /** Leading-`?` query string, preserved from `search` or a legacy hash query. */
+  search: string;
+}
+
+/**
+ * Resolve the active route from a `Location`-shaped value. A non-root pathname wins
+ * (History routing); on `/` a legacy `#/...` hash (with its query) or a `#anchor` home
+ * section is honored so old shared links land on the same page.
+ */
+export function parseLocationToRoute(location: {
+  pathname: string;
+  search: string;
+  hash: string;
+}): ResolvedLocationRoute {
+  const search =
+    location.search && location.search !== '?'
+      ? location.search
+      : location.hash.includes('?')
+        ? `?${parseRouteQueryParams(location.hash).toString()}`
+        : '';
+  const parsed =
+    location.pathname && location.pathname !== '/'
+      ? parseRouteHref(location.pathname)
+      : parseRouteHref(location.hash || location.pathname || '');
+  return { ...parsed, search };
+}
+
+export function parseRouteQueryParams(input: string): URLSearchParams {
+  const qIdx = (input || '').indexOf('?');
   if (qIdx === -1) return new URLSearchParams();
-  return new URLSearchParams(hash.slice(qIdx + 1));
+  return new URLSearchParams(input.slice(qIdx + 1).split('#')[0]);
 }
 
-export function buildWorkbenchHash(
+/** @deprecated Legacy alias of {@link parseRouteQueryParams}. */
+export function parseHashQueryParams(hash: string): URLSearchParams {
+  return parseRouteQueryParams(hash);
+}
+
+export function buildWorkbenchPath(
   page: 'developers/api-workbench' | 'developers/sdk-workbench',
   params?: Record<string, string | undefined>,
 ): string {
-  if (!params) return `#/${page}`;
+  if (!params) return `/${page}`;
   const search = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v) search.set(k, v);
   }
   const qs = search.toString();
-  return qs ? `#/${page}?${qs}` : `#/${page}`;
+  return qs ? `/${page}?${qs}` : `/${page}`;
 }
 
+/** @deprecated Legacy hash form of {@link buildWorkbenchPath}. */
+export function buildWorkbenchHash(
+  page: 'developers/api-workbench' | 'developers/sdk-workbench',
+  params?: Record<string, string | undefined>,
+): string {
+  return `#${buildWorkbenchPath(page, params)}`;
+}
+
+/** Canonical History path for a page; home sections ride the hash fragment (`/#pricing`). */
+export function formatRoutePath(page: PageId, sectionAnchor?: string | null): string {
+  if (page === 'home') {
+    return sectionAnchor && sectionAnchor !== 'overview' ? `/#${sectionAnchor}` : '/';
+  }
+  return `/${page}`;
+}
+
+/** @deprecated Legacy hash form of {@link formatRoutePath}. */
 export function formatRouteHash(page: PageId, sectionAnchor?: string | null): string {
   if (page === 'home') {
     return sectionAnchor ? `#${sectionAnchor}` : '#overview';

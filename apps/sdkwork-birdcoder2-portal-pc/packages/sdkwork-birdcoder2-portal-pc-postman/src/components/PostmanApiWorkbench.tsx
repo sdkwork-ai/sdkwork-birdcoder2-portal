@@ -317,7 +317,7 @@ export function PostmanApiWorkbench({
   onToggleForkCollection,
   onToggleWatchCollection,
   onBackToMarket,
-  backHref = '#/developers/api-reference',
+  backHref = '/developers/api-reference',
   onSwitchToSdkStudio,
   onOpenHome,
   onOpenSearch,

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   BirdcoderMark,
+  DownloadTriggerPopover,
   ECOSYSTEM_TRANSLATIONS,
   usePreferences,
   useRuntime,
@@ -28,7 +29,7 @@ import {
   LOCALE_OPTIONS,
   ONLINE_EXPERIENCE_URL,
   PageId,
-  parseHashToRoute,
+  parseRouteHref,
   PLATFORM_UI_COPY,
   sanitizeOpenPlatformTarget,
   SurfaceId,
@@ -38,7 +39,6 @@ import {
 interface HeaderProps {
   activePage: PageId;
   onNavigatePage: (page: PageId, sectionAnchor?: string | null, surface?: SurfaceId) => void;
-  onOpenDownload: () => void;
   onDownloadArtifact: (artifact: DownloadArtifact) => void;
   onSelectSurface: (surface: SurfaceId) => void;
   onOpenSearch: () => void;
@@ -48,8 +48,7 @@ interface HeaderProps {
 export function Header({
   activePage,
   onNavigatePage,
-  onOpenDownload,
-  onDownloadArtifact: _onDownloadArtifact,
+  onDownloadArtifact,
   onSelectSurface,
   onOpenSearch,
   onOpenWorkspaceSession,
@@ -129,7 +128,7 @@ export function Header({
     if (surface) {
       onSelectSurface(surface);
     }
-    const parsed = parseHashToRoute(href);
+    const parsed = parseRouteHref(href);
     onNavigatePage(parsed.page, parsed.sectionAnchor, surface);
   };
 
@@ -164,7 +163,7 @@ export function Header({
         {/* Left: Brand Logo + Desktop Navigation */}
         <div className="flex items-center gap-2 min-[1520px]:gap-4 shrink-0">
           <a
-            href="#overview"
+            href="/"
             onClick={(e) => {
               e.preventDefault();
               setOpenMenuId(null);
@@ -183,7 +182,7 @@ export function Header({
           {/* Primary Nav — crisp 14px typography without boxed capsules */}
           <nav aria-label="Primary navigation" className="hidden min-[1400px]:flex items-center gap-1 min-[1520px]:gap-2 2xl:gap-3 shrink-0">
             <a
-              href="#overview"
+              href="/"
               data-testid="header-nav-home"
               aria-current={activeSelection.isHome ? 'page' : undefined}
               onClick={(e) => {
@@ -573,16 +572,17 @@ export function Header({
               <span>{platformCopy.workspaceButton}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
+            <DownloadTriggerPopover
+              popoverAlign="left"
+              popoverPlacement="bottom"
+              submenuSide="right"
+              triggerTestId="mobile-nav-download-trigger"
+              buttonClassName="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#132547] text-xs font-medium text-[#0B1B36] dark:text-white cursor-pointer whitespace-nowrap"
+              onDownloadArtifact={(artifact) => {
                 setMobileOpen(false);
-                onOpenDownload();
+                onDownloadArtifact(artifact);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#132547] text-xs font-medium text-[#0B1B36] dark:text-white cursor-pointer"
-            >
-              <span>{eco.mobileModal.tabLabel}</span>
-            </button>
+            />
           </div>
 
           {/* Quick Links */}
@@ -592,7 +592,7 @@ export function Header({
             </p>
             <div className="grid grid-cols-2 gap-2">
               <a
-                href="#overview"
+                href="/"
                 data-testid="mobile-nav-home"
                 aria-current={activeSelection.isHome ? 'page' : undefined}
                 onClick={(e) => {

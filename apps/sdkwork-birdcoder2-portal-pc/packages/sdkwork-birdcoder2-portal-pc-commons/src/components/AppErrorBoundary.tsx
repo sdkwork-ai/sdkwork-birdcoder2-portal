@@ -81,7 +81,8 @@ export class AppErrorBoundary extends React.Component<
               type="button"
               onClick={() => {
                 if (typeof window !== 'undefined') {
-                  window.location.hash = '#overview';
+                  window.history.pushState(null, '', '/');
+                  window.dispatchEvent(new PopStateEvent('popstate'));
                 }
                 this.setState({ hasError: false });
               }}

@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
-import { usePreferences } from '@sdkwork/birdcoder2-portal-pc-commons';
-import { DownloadPlatformTab, mapOsToModalTab } from '@sdkwork/birdcoder2-portal-pc-core';
+import { DownloadTriggerPopover, usePreferences } from '@sdkwork/birdcoder2-portal-pc-commons';
+import {
+  DownloadArtifact,
+  DownloadPlatformTab,
+  mapOsToModalTab,
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 interface PricingSectionProps {
   onOpenDownload: (tab?: DownloadPlatformTab) => void;
+  onDownloadArtifact?: (artifact: DownloadArtifact) => void;
   initialBillingMode?: 'workspace' | 'api';
 }
 
 export function PricingSection({
   onOpenDownload,
+  onDownloadArtifact,
   initialBillingMode = 'workspace',
 }: PricingSectionProps) {
   const { t, detectedPlatform } = usePreferences();
@@ -91,11 +97,16 @@ export function PricingSection({
                 : idx === plans.length - 1
                 ? 'enterprise'
                 : 'cli';
+            // Workspace plans download the detected artifact directly through the
+            // hover popover; enterprise/API plans keep the modal (inquiry form,
+            // CLI install commands), which a download popover cannot represent.
+            const useDownloadPopover =
+              billingMode === 'workspace' && idx < plans.length - 1 && Boolean(onDownloadArtifact);
 
             return (
               <div
                 key={plan.name}
-                className={`relative overflow-hidden rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-150 ${
+                className={`relative rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-150 ${
                   plan.badge
                     ? 'bg-[#E2ECFE] dark:bg-[#13294F] border border-[#2563EB]/45 dark:border-[#38BDF8]/45'
                     : 'bg-[#F3F7FF] dark:bg-[#0D192E] border border-[#0B1B36]/[0.07] dark:border-white/[0.08]'
@@ -104,7 +115,7 @@ export function PricingSection({
                 {plan.badge && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#2563EB]"
+                    className="absolute inset-x-0 top-0 h-[2px] rounded-t-2xl bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#2563EB]"
                   />
                 )}
                 <div>
@@ -145,17 +156,33 @@ export function PricingSection({
                   </ul>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenDownload(targetTab)}
-                  className={`w-full py-2.5 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    plan.badge
-                      ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
-                      : 'bg-white hover:bg-[#DCE8FE] text-[#0B1B36] border border-[#0B1B36]/[0.08] dark:border-white/[0.08] dark:bg-[#162B52] dark:hover:bg-[#1D386A] dark:text-white'
-                  }`}
-                >
-                  {plan.cta}
-                </button>
+                {useDownloadPopover && onDownloadArtifact ? (
+                  <DownloadTriggerPopover
+                    label={plan.cta}
+                    popoverAlign={idx === 0 ? 'left' : idx === plans.length - 2 ? 'right' : 'center'}
+                    popoverPlacement="bottom"
+                    triggerTestId={`pricing-download-trigger-${idx}`}
+                    wrapperClassName="relative inline-flex w-full"
+                    buttonClassName={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      plan.badge
+                        ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                        : 'bg-white hover:bg-[#DCE8FE] text-[#0B1B36] border border-[#0B1B36]/[0.08] dark:border-white/[0.08] dark:bg-[#162B52] dark:hover:bg-[#1D386A] dark:text-white'
+                    }`}
+                    onDownloadArtifact={onDownloadArtifact}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenDownload(targetTab)}
+                    className={`w-full py-2.5 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      plan.badge
+                        ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                        : 'bg-white hover:bg-[#DCE8FE] text-[#0B1B36] border border-[#0B1B36]/[0.08] dark:border-white/[0.08] dark:bg-[#162B52] dark:hover:bg-[#1D386A] dark:text-white'
+                    }`}
+                  >
+                    {plan.cta}
+                  </button>
+                )}
               </div>
             );
           })}

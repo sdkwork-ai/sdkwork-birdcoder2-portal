@@ -21,12 +21,12 @@ import {
 import { ConsolePage } from '@sdkwork/birdcoder2-portal-pc-console-workspace';
 import {
   AdminSubPage,
-  buildWorkbenchHash,
+  buildWorkbenchPath,
   ConsoleSubPage,
   DedicatedPageMeta,
   DownloadArtifact,
   DownloadPlatformTab,
-  formatRouteHash,
+  formatRoutePath,
   getRouteSurface,
   GlobalSearchEntry,
   isAdminPageId,
@@ -36,7 +36,9 @@ import {
   mapOsToModalTab,
   PageId,
   PageModuleKind,
-  parseHashToRoute,
+  parseLocationToRoute,
+  parseRouteHref,
+  parseRouteQueryParams,
   SurfaceId,
   triggerDirectArtifactDownload,
 } from '@sdkwork/birdcoder2-portal-pc-core';
@@ -87,7 +89,7 @@ function AppRouterShell() {
   const [activeSurface, setActiveSurface] = useState<SurfaceId>('app');
   const [activePage, setActivePage] = useState<PageId>(() => {
     if (typeof window === 'undefined') return 'home';
-    return parseHashToRoute(window.location.hash).page;
+    return parseLocationToRoute(window.location).page;
   });
 
   useEffect(() => {
@@ -157,9 +159,12 @@ function AppRouterShell() {
         setActiveSurface(surface);
       }
 
-      const targetHash = formatRouteHash(page, sectionAnchor);
-      if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
+      const targetPath = formatRoutePath(page, sectionAnchor);
+      if (typeof window !== 'undefined') {
+        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (currentPath !== targetPath) {
+          window.history.pushState(null, '', targetPath);
+        }
       }
 
       setRouteProgressTick((prev) => prev + 1);
@@ -188,14 +193,18 @@ function AppRouterShell() {
     [navigateTo],
   );
 
-  const applyHashNavigation = useCallback((hash: string, preserveSearchFocus = false) => {
-    const normalizedHash = hash.startsWith('#') ? hash : `#/${hash.replace(/^\/+/, '')}`;
-    const parsed = parseHashToRoute(normalizedHash);
+  const applyRouteNavigation = useCallback((href: string, preserveSearchFocus = false) => {
+    const parsed = parseRouteHref(href);
+    const query = href.includes('?') ? `?${parseRouteQueryParams(href).toString()}` : '';
+    const targetPath = `${formatRoutePath(parsed.page, parsed.sectionAnchor)}${query}`;
     if (!preserveSearchFocus) {
       setSearchFocus(null);
     }
-    if (typeof window !== 'undefined' && window.location.hash !== normalizedHash) {
-      window.location.hash = normalizedHash;
+    if (typeof window !== 'undefined') {
+      const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (currentPath !== targetPath) {
+        window.history.pushState(null, '', targetPath);
+      }
     }
     setRouteProgressTick((prev) => prev + 1);
     setActivePage(parsed.page);
@@ -218,10 +227,10 @@ function AppRouterShell() {
   }, []);
 
   const navigateHash = useCallback(
-    (hash: string) => {
-      applyHashNavigation(hash, false);
+    (href: string) => {
+      applyRouteNavigation(href, false);
     },
-    [applyHashNavigation],
+    [applyRouteNavigation],
   );
 
   const handleSelectSearchEntry = useCallback(
@@ -231,8 +240,8 @@ function AppRouterShell() {
         entry.focusTarget ? { ...entry.focusTarget, nonce: Date.now() } : null,
       );
       if (entry.focusTarget?.apiEndpointId) {
-        applyHashNavigation(
-          buildWorkbenchHash('developers/api-workbench', {
+        applyRouteNavigation(
+          buildWorkbenchPath('developers/api-workbench', {
             endpoint: entry.focusTarget.apiEndpointId,
           }),
           true,
@@ -240,8 +249,8 @@ function AppRouterShell() {
         return;
       }
       if (entry.focusTarget?.sdkPackageId) {
-        applyHashNavigation(
-          buildWorkbenchHash('developers/sdk-workbench', {
+        applyRouteNavigation(
+          buildWorkbenchPath('developers/sdk-workbench', {
             pkg: entry.focusTarget.sdkPackageId,
             method: entry.focusTarget.sdkMethodId,
           }),
@@ -251,7 +260,7 @@ function AppRouterShell() {
       }
       navigateTo(entry.targetPage);
     },
-    [applyHashNavigation, navigateTo],
+    [applyRouteNavigation, navigateTo],
   );
 
   useEffect(() => {
@@ -284,8 +293,19 @@ function AppRouterShell() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onHashChange = () => {
-      const parsed = parseHashToRoute(window.location.hash);
+    // Legacy hash URLs (#/products/app) are rewritten to their History path form so shared
+    // old links keep working while the address bar canonicalizes to paths.
+    const normalizeLegacyHashRoute = () => {
+      const { pathname, hash } = window.location;
+      if (pathname === '/' && hash.startsWith('#/')) {
+        const parsed = parseLocationToRoute(window.location);
+        window.history.replaceState(null, '', `${formatRoutePath(parsed.page)}${parsed.search}`);
+      }
+    };
+    normalizeLegacyHashRoute();
+    const onLocationChange = () => {
+      normalizeLegacyHashRoute();
+      const parsed = parseLocationToRoute(window.location);
       setRouteProgressTick((prev) => prev + 1);
       setActivePage(parsed.page);
       if (parsed.page === 'home' && parsed.sectionAnchor && parsed.sectionAnchor !== 'overview') {
@@ -298,8 +318,12 @@ function AppRouterShell() {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('hashchange', onLocationChange);
+    return () => {
+      window.removeEventListener('popstate', onLocationChange);
+      window.removeEventListener('hashchange', onLocationChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -386,9 +410,21 @@ function AppRouterShell() {
         case 'testimonials':
           return <TestimonialsSection />;
         case 'pricing-workspace':
-          return <PricingSection onOpenDownload={openDownloadModal} initialBillingMode="workspace" />;
+          return (
+            <PricingSection
+              onOpenDownload={openDownloadModal}
+              onDownloadArtifact={handleDownloadArtifact}
+              initialBillingMode="workspace"
+            />
+          );
         case 'pricing-api':
-          return <PricingSection onOpenDownload={openDownloadModal} initialBillingMode="api" />;
+          return (
+            <PricingSection
+              onOpenDownload={openDownloadModal}
+              onDownloadArtifact={handleDownloadArtifact}
+              initialBillingMode="api"
+            />
+          );
         case 'faq':
           return <FaqSection />;
         case 'overview-architecture':
@@ -483,7 +519,6 @@ function AppRouterShell() {
           <Header
             activePage={activePage}
             onNavigatePage={navigateDirect}
-            onOpenDownload={() => openDownloadModal()}
             onDownloadArtifact={handleDownloadArtifact}
             onSelectSurface={setActiveSurface}
             onOpenSearch={() => setSearchModalOpen(true)}
@@ -499,7 +534,6 @@ function AppRouterShell() {
               {activePage === 'home' ? (
                 <>
                   <HeroCommandCenter
-                    onOpenDownload={() => openDownloadModal()}
                     onDownloadArtifact={handleDownloadArtifact}
                     onSelectSurface={setActiveSurface}
                     onSelectTeam={(companyId) => setSelectedTestimonialCompany(companyId)}
@@ -520,7 +554,10 @@ function AppRouterShell() {
                     selectedCompany={selectedTestimonialCompany}
                     onSelectCompany={setSelectedTestimonialCompany}
                   />
-                  <PricingSection onOpenDownload={openDownloadModal} />
+                  <PricingSection
+                    onOpenDownload={openDownloadModal}
+                    onDownloadArtifact={handleDownloadArtifact}
+                  />
                   <FaqSection />
                 </>
               ) : isDedicatedPageId(activePage) ? (
@@ -540,7 +577,6 @@ function AppRouterShell() {
             <Footer
               onNavigatePage={navigateDirect}
               onNavigateHash={navigateHash}
-              onOpenDownload={() => openDownloadModal()}
               onDownloadArtifact={handleDownloadArtifact}
               onSelectSurface={setActiveSurface}
             />

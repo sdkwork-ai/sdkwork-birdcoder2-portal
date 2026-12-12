@@ -79,9 +79,11 @@ export function WorkspaceSessionModal({
   };
 
   const handleExportDiagnostics = () => {
-    const activeHash =
-      typeof window !== 'undefined' ? window.location.hash || '#overview' : '#overview';
-    exportDiagnostics(activeHash, 'Workspace session manual export');
+    const activeRoute =
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}` || '/'
+        : '/';
+    exportDiagnostics(activeRoute, 'Workspace session manual export');
     setExportedConfirm(true);
     window.setTimeout(() => setExportedConfirm(false), 2600);
   };
@@ -261,7 +263,7 @@ export function WorkspaceSessionModal({
                 data-testid="session-nav-app"
                 onClick={() => {
                   onClose();
-                  onNavigateSurfaceHash('#overview');
+                  onNavigateSurfaceHash('/');
                 }}
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F3F7FF] hover:bg-[#E2ECFE] dark:bg-[#142647] dark:hover:bg-[#1B335E] text-xs font-medium text-[#0B1B36] dark:text-white transition-colors cursor-pointer"
               >
@@ -273,7 +275,7 @@ export function WorkspaceSessionModal({
                 data-testid="session-nav-console"
                 onClick={() => {
                   onClose();
-                  onNavigateSurfaceHash('#/console/workspace');
+                  onNavigateSurfaceHash('/console/workspace');
                 }}
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F3F7FF] hover:bg-[#E2ECFE] dark:bg-[#142647] dark:hover:bg-[#1B335E] text-xs font-medium text-[#0B1B36] dark:text-white transition-colors cursor-pointer"
               >
@@ -285,7 +287,7 @@ export function WorkspaceSessionModal({
                 data-testid="session-nav-admin"
                 onClick={() => {
                   onClose();
-                  onNavigateSurfaceHash('#/admin/operations');
+                  onNavigateSurfaceHash('/admin/operations');
                 }}
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F3F7FF] hover:bg-[#E2ECFE] dark:bg-[#142647] dark:hover:bg-[#1B335E] text-xs font-medium text-[#0B1B36] dark:text-white transition-colors cursor-pointer"
               >

@@ -393,7 +393,7 @@ export function HeroModelEcosystemStrip({
           )}
         </span>
         <a
-          href="#/developers/api-reference"
+          href="/developers/api-reference"
           className="font-medium underline underline-offset-4 decoration-[#0B1B36]/40 dark:decoration-[#CFE1FF]/40 hover:decoration-current text-[#0B1B36] dark:text-white whitespace-nowrap"
         >
           {copy.detailLink}

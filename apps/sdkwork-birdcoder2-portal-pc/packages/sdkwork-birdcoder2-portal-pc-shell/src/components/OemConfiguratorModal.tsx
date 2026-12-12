@@ -43,7 +43,7 @@ const MODAL_COPY = {
     cliCommandLabel: 'CLI 命令',
     domainLabel: '官网域名',
     openPlatformLabel: '开放平台目标地址 (点击右上角「开放平台」跳转)',
-    openPlatformHint: '支持站内路由（如 #/marketplace/api）或完整外部链接（https://...）',
+    openPlatformHint: '支持站内路由（如 /marketplace/api）或完整外部链接（https://...）',
     releaseHeading: '各平台下载可用性配置（Coming Soon 开关）',
     releaseSubtitle: '可将尚未完成适配或签名的系统设为「即将推出」，点击将进入发布通知等待列表',
     statusLive: '已上线',
@@ -82,7 +82,7 @@ const MODAL_COPY = {
     cliCommandLabel: 'CLI Command',
     domainLabel: 'Website Domain',
     openPlatformLabel: 'Open Platform Destination (Top-Right CTA Target)',
-    openPlatformHint: 'Accepts internal routes (e.g. #/marketplace/api) or HTTPS URLs',
+    openPlatformHint: 'Accepts internal routes (e.g. /marketplace/api) or HTTPS URLs',
     releaseHeading: 'Download Platform Availability (Coming Soon Config)',
     releaseSubtitle: 'Mark platforms still in development as Coming Soon to route users to the release waitlist instead of binary download',
     statusLive: 'Live',
@@ -121,7 +121,7 @@ const MODAL_COPY = {
     cliCommandLabel: 'CLI コマンド',
     domainLabel: 'ドメイン',
     openPlatformLabel: 'オープンプラットフォーム遷移先 URL',
-    openPlatformHint: 'アプリ内ルート (#/marketplace/api) または https:// URL を指定可能',
+    openPlatformHint: 'アプリ内ルート (/marketplace/api) または https:// URL を指定可能',
     releaseHeading: 'プラットフォーム別 配信ステータス設定（Coming Soon）',
     releaseSubtitle: '開発中の OS を「近日公開」に切り替えると、ダウンロードの代わりに公開通知フォームが表示されます',
     statusLive: '公開中',
@@ -160,7 +160,7 @@ const MODAL_COPY = {
     cliCommandLabel: 'Comando CLI',
     domainLabel: 'Dominio Web',
     openPlatformLabel: 'Destino de Plataforma Abierta (Botón superior derecho)',
-    openPlatformHint: 'Admite rutas internas (#/marketplace/api) o URLs HTTPS externas',
+    openPlatformHint: 'Admite rutas internas (/marketplace/api) o URLs HTTPS externas',
     releaseHeading: 'Disponibilidad de Plataformas (Configuración Coming Soon)',
     releaseSubtitle: 'Marca los sistemas operativos en desarrollo como Próximamente para mostrar lista de espera',
     statusLive: 'Disponible',
@@ -633,8 +633,8 @@ export function OemConfiguratorModal() {
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[
-                      '#/marketplace/api',
-                      '#/developers/api-reference',
+                      '/marketplace/api',
+                      '/developers/api-reference',
                       `https://open.${oemConfig.websiteDomain}`,
                     ].map((presetUrl) => (
                       <button

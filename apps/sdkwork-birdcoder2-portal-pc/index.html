@@ -36,6 +36,19 @@
           var locale = localStorage.getItem('birdcoder_locale');
           if (locale) {
             root.lang = locale;
+          } else {
+            // First visit: follow the browser/OS language list (navigator.languages is the
+            // ordered preference list the OS/browser exposes) with the same mapping as
+            // normalizeLocale in preferences.ts, so <html lang> matches the UI locale that
+            // PreferencesProvider resolves on mount.
+            var langs = navigator.languages || [navigator.language];
+            for (var i = 0; i < langs.length; i++) {
+              var l = String(langs[i] || '').toLowerCase();
+              if (l === 'en' || l.indexOf('en-') === 0) { root.lang = 'en'; break; }
+              if (l === 'zh' || l.indexOf('zh-') === 0) { root.lang = 'zh-CN'; break; }
+              if (l === 'ja' || l.indexOf('ja-') === 0) { root.lang = 'ja'; break; }
+              if (l === 'es' || l.indexOf('es-') === 0) { root.lang = 'es'; break; }
+            }
           }
         } catch (e) {}
       })();

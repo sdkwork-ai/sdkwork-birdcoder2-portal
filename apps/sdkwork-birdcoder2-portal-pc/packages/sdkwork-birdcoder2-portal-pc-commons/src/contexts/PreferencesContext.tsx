@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { TRANSLATIONS, TranslationSchema } from '../i18n/translations';
 import {
   ACCENT_STORAGE_KEY,
@@ -23,6 +23,7 @@ import {
 } from '@sdkwork/birdcoder2-portal-pc-core';
 import {
   LOCALE_STORAGE_KEY,
+  normalizeLocale,
   normalizeThemePreference,
   ResolvedTheme,
   resolveInitialLocale,
@@ -115,6 +116,14 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       typeof window !== 'undefined' ? readStorage(LOCALE_STORAGE_KEY) : null,
       typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []
     )
+  );
+
+  // A locale is only "explicit" when the visitor picked one (or a previous visit persisted
+  // that pick). Auto-detected locales stay unpersisted so the UI keeps following the
+  // browser/OS language list instead of freezing the first visit's detection forever.
+  const hasExplicitLocaleRef = useRef(
+    typeof window !== 'undefined' &&
+      normalizeLocale(readStorage(LOCALE_STORAGE_KEY)) !== null
   );
 
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() =>
@@ -228,10 +237,26 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    writeStorage(LOCALE_STORAGE_KEY, locale);
   }, [locale]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onLanguageChange = () => {
+      if (hasExplicitLocaleRef.current) return;
+      setLocaleState(
+        resolveInitialLocale(
+          null,
+          typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []
+        )
+      );
+    };
+    window.addEventListener('languagechange', onLanguageChange);
+    return () => window.removeEventListener('languagechange', onLanguageChange);
+  }, []);
+
   const setLocale = (nextLocale: SupportedLocale) => {
+    hasExplicitLocaleRef.current = true;
+    writeStorage(LOCALE_STORAGE_KEY, nextLocale);
     setLocaleState(nextLocale);
   };
 

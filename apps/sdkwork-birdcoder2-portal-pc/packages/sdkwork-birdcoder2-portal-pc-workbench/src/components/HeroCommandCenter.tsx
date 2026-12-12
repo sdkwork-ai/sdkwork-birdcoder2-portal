@@ -33,7 +33,6 @@ import { HeroStarfieldCanvas } from '@sdkwork/birdcoder2-portal-pc-commons';
 import { BirdcoderIcon, BirdcoderMark } from '@sdkwork/birdcoder2-portal-pc-commons';
 
 interface HeroCommandCenterProps {
-  onOpenDownload: () => void;
   onDownloadArtifact: (artifact: DownloadArtifact) => void;
   onSelectSurface: (surface: SurfaceId) => void;
   onSelectTeam?: (companyId: string) => void;
@@ -48,7 +47,6 @@ const RAIL_SURFACE_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function HeroCommandCenter({
-  onOpenDownload,
   onDownloadArtifact,
   onSelectSurface,
   onSelectTeam,
@@ -241,7 +239,6 @@ export function HeroCommandCenter({
               submenuSide="right"
               buttonClassName="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-[14.5px] font-medium text-white bg-[#0B1B36] hover:bg-[#162C54] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),0_12px_30px_-10px_rgba(37,99,235,0.55)] rounded-full transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1B36] dark:focus-visible:ring-[#38BDF8]"
               onDownloadArtifact={onDownloadArtifact}
-              onOpenAllOptions={onOpenDownload}
             />
 
             <a

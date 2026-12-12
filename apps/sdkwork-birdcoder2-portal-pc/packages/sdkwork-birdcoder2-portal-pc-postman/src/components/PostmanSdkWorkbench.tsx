@@ -91,7 +91,7 @@ export function PostmanSdkWorkbench({
   onToggleStarSdk,
   onToggleForkSdk,
   onBackToMarket,
-  backHref = '#/developers/sdk-reference',
+  backHref = '/developers/sdk-reference',
   onSwitchToApiStudio,
   onOpenHome,
   onOpenSearch,

@@ -231,9 +231,6 @@ export function SurfacesSection({
                   submenuSide="right"
                   buttonClassName="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   onDownloadArtifact={onDownloadArtifact}
-                  onOpenAllOptions={() =>
-                    onOpenDownload(activeSurface === 'mobile' ? 'mobile' : 'macos')
-                  }
                 />
               ) : activeSurface === 'cloud' ? (
                 <a
@@ -692,15 +689,27 @@ export function SurfacesSection({
                     </dl>
 
                     <div className="pt-1">
-                      <button
-                        type="button"
-                        data-testid="mobile-surface-download-btn"
-                        onClick={() => onOpenDownload('mobile')}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span>{dl.mobileSubmenuTitle}</span>
-                      </button>
+                      {onDownloadArtifact ? (
+                        <DownloadTriggerPopover
+                          label={dl.mobileSubmenuTitle}
+                          popoverAlign="left"
+                          popoverPlacement="bottom"
+                          submenuSide="right"
+                          triggerTestId="mobile-surface-download-trigger"
+                          buttonClassName="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          onDownloadArtifact={onDownloadArtifact}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="mobile-surface-download-btn"
+                          onClick={() => onOpenDownload('mobile')}
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          <span>{dl.mobileSubmenuTitle}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

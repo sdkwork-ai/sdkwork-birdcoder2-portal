@@ -15,7 +15,14 @@ import {
   X,
 } from 'lucide-react';
 import { usePreferences } from '@sdkwork/birdcoder2-portal-pc-commons';
-import { buildWorkbenchHash, PageId, parseHashQueryParams } from '@sdkwork/birdcoder2-portal-pc-core';
+import {
+  buildWorkbenchPath,
+  formatRoutePath,
+  PageId,
+  parseHashQueryParams,
+  parseRouteHref,
+  parseRouteQueryParams,
+} from '@sdkwork/birdcoder2-portal-pc-core';
 import { PostmanApiWorkbench, PostmanSdkWorkbench } from '@sdkwork/birdcoder2-portal-pc-postman';
 import {
   API_MARKET_CATEGORIES,
@@ -74,21 +81,25 @@ function getVendorMonogram(publisher: string): string {
   return (words[0] ?? 'AP').slice(0, 2).toUpperCase();
 }
 
-interface HashWorkbenchParams {
+interface WorkbenchParams {
   collection?: string;
   endpoint?: string;
   pkg?: string;
   method?: string;
 }
 
-function readHashWorkbenchParams(): HashWorkbenchParams {
+function readWorkbenchParams(): WorkbenchParams {
   if (typeof window === 'undefined') return {};
-  const params = parseHashQueryParams(window.location.hash);
+  // History routing carries the selection in `location.search`; the legacy hash query is
+  // still read as a fallback for the first render of an old shared workbench link.
+  const searchParams = parseRouteQueryParams(window.location.search);
+  const hashParams = parseHashQueryParams(window.location.hash);
+  const pick = (key: string) => searchParams.get(key) ?? hashParams.get(key) ?? undefined;
   return {
-    collection: params.get('collection') ?? undefined,
-    endpoint: params.get('endpoint') ?? undefined,
-    pkg: params.get('pkg') ?? undefined,
-    method: params.get('method') ?? undefined,
+    collection: pick('collection'),
+    endpoint: pick('endpoint'),
+    pkg: pick('pkg'),
+    method: pick('method'),
   };
 }
 
@@ -111,7 +122,9 @@ export function DeveloperReferenceModule({
   const [socialState, setSocialState] = useState<MarketplaceSocialState>(() =>
     loadMarketplaceSocialState(),
   );
-  const [hashParams, setHashParams] = useState<HashWorkbenchParams>(() => readHashWorkbenchParams());
+  const [workbenchParams, setWorkbenchParams] = useState<WorkbenchParams>(() =>
+    readWorkbenchParams(),
+  );
 
   // API Market Filter State
   const [apiCategory, setApiCategory] = useState<ApiMarketCategoryId>('all');
@@ -128,12 +141,16 @@ export function DeveloperReferenceModule({
 
   useEffect(() => {
     if (typeof window === 'undefined' || viewMode !== 'workbench') return;
-    const syncFromHash = () => {
-      setHashParams(readHashWorkbenchParams());
+    const syncFromLocation = () => {
+      setWorkbenchParams(readWorkbenchParams());
     };
-    syncFromHash();
-    window.addEventListener('hashchange', syncFromHash);
-    return () => window.removeEventListener('hashchange', syncFromHash);
+    syncFromLocation();
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
   }, [viewMode, mode]);
 
   const updateSocial = (updater: (prev: MarketplaceSocialState) => MarketplaceSocialState) => {
@@ -144,11 +161,12 @@ export function DeveloperReferenceModule({
     });
   };
 
-  const navigateHashOrPage = (hash: string, fallbackPage: PageId) => {
+  const navigateHashOrPage = (href: string, fallbackPage: PageId) => {
     if (onNavigateHash) {
-      onNavigateHash(hash);
+      onNavigateHash(href);
     } else if (typeof window !== 'undefined') {
-      window.location.hash = hash;
+      window.history.pushState(null, '', formatRoutePath(parseRouteHref(href).page));
+      window.dispatchEvent(new PopStateEvent('popstate'));
     } else {
       onNavigatePage(fallbackPage);
     }
@@ -156,16 +174,17 @@ export function DeveloperReferenceModule({
 
   const handleAnchorNav = (
     e: React.MouseEvent<HTMLAnchorElement>,
-    hash: string,
+    href: string,
   ) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       return;
     }
     e.preventDefault();
     if (onNavigateHash) {
-      onNavigateHash(hash);
+      onNavigateHash(href);
     } else if (typeof window !== 'undefined') {
-      window.location.hash = hash;
+      window.history.pushState(null, '', formatRoutePath(parseRouteHref(href).page));
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
   };
 
@@ -217,8 +236,8 @@ export function DeveloperReferenceModule({
         <PostmanApiWorkbench
           collections={API_MARKETPLACE_COLLECTIONS}
           endpoints={API_REFERENCE_ENDPOINTS}
-          initialCollectionId={hashParams.collection}
-          initialEndpointId={hashParams.endpoint}
+          initialCollectionId={workbenchParams.collection}
+          initialEndpointId={workbenchParams.endpoint}
           focusEndpointId={focusEndpointId}
           focusNonce={focusNonce}
           forkedCollectionIds={socialState.forkedCollections}
@@ -235,24 +254,25 @@ export function DeveloperReferenceModule({
               watchedCollections: toggleSocialId(prev.watchedCollections, collectionId),
             }))
           }
-          backHref="#/developers/api-reference"
+          backHref="/developers/api-reference"
           onBackToMarket={() =>
-            navigateHashOrPage('#/developers/api-reference', 'developers/api-reference')
+            navigateHashOrPage('/developers/api-reference', 'developers/api-reference')
           }
           onSwitchToSdkStudio={() =>
-            navigateHashOrPage('#/developers/sdk-workbench', 'developers/sdk-workbench')
+            navigateHashOrPage('/developers/sdk-workbench', 'developers/sdk-workbench')
           }
           onOpenHome={onOpenHome ?? (() => onNavigatePage('home'))}
           onOpenSearch={onOpenSearch}
           onOpenWorkspaceSession={onOpenWorkspaceSession}
           onSyncSelection={(collectionId, endpointId) => {
             if (typeof window === 'undefined') return;
-            const nextHash = buildWorkbenchHash('developers/api-workbench', {
+            const nextPath = buildWorkbenchPath('developers/api-workbench', {
               collection: collectionId,
               endpoint: endpointId,
             });
-            if (window.location.hash !== nextHash) {
-              window.history.replaceState(null, '', nextHash);
+            const currentPath = `${window.location.pathname}${window.location.search}`;
+            if (currentPath !== nextPath) {
+              window.history.replaceState(null, '', nextPath);
             }
           }}
         />
@@ -262,8 +282,8 @@ export function DeveloperReferenceModule({
     return (
       <PostmanSdkWorkbench
         packages={SDK_REFERENCE_PACKAGES}
-        initialPkgId={hashParams.pkg}
-        initialMethodId={hashParams.method}
+        initialPkgId={workbenchParams.pkg}
+        initialMethodId={workbenchParams.method}
         focusSdkPackageId={focusSdkPackageId}
         focusSdkMethodId={focusSdkMethodId}
         focusNonce={focusNonce}
@@ -281,24 +301,25 @@ export function DeveloperReferenceModule({
             forkedSdks: toggleSocialId(prev.forkedSdks, pkgId),
           }))
         }
-        backHref="#/developers/sdk-reference"
+        backHref="/developers/sdk-reference"
         onBackToMarket={() =>
-          navigateHashOrPage('#/developers/sdk-reference', 'developers/sdk-reference')
+          navigateHashOrPage('/developers/sdk-reference', 'developers/sdk-reference')
         }
         onSwitchToApiStudio={() =>
-          navigateHashOrPage('#/developers/api-workbench', 'developers/api-workbench')
+          navigateHashOrPage('/developers/api-workbench', 'developers/api-workbench')
         }
         onOpenHome={onOpenHome ?? (() => onNavigatePage('home'))}
         onOpenSearch={onOpenSearch}
         onOpenWorkspaceSession={onOpenWorkspaceSession}
         onSyncSelection={(pkgId, methodId) => {
           if (typeof window === 'undefined') return;
-          const nextHash = buildWorkbenchHash('developers/sdk-workbench', {
+          const nextPath = buildWorkbenchPath('developers/sdk-workbench', {
             pkg: pkgId,
             method: methodId,
           });
-          if (window.location.hash !== nextHash) {
-            window.history.replaceState(null, '', nextHash);
+          const currentPath = `${window.location.pathname}${window.location.search}`;
+          if (currentPath !== nextPath) {
+            window.history.replaceState(null, '', nextPath);
           }
         }}
       />
@@ -391,7 +412,7 @@ export function DeveloperReferenceModule({
                     <span>{ui.apiMarket.viewCardsBtn}</span>
                   </span>
                   <a
-                    href={buildWorkbenchHash('developers/api-workbench', {
+                    href={buildWorkbenchPath('developers/api-workbench', {
                       collection: defaultCollection.id,
                       endpoint: defaultEndpointId,
                     })}
@@ -399,7 +420,7 @@ export function DeveloperReferenceModule({
                     onClick={(e) =>
                       handleAnchorNav(
                         e,
-                        buildWorkbenchHash('developers/api-workbench', {
+                        buildWorkbenchPath('developers/api-workbench', {
                           collection: defaultCollection.id,
                           endpoint: defaultEndpointId,
                         }),
@@ -475,7 +496,7 @@ export function DeveloperReferenceModule({
                 const colForked = socialState.forkedCollections.includes(col.id);
                 const colWatched = socialState.watchedCollections.includes(col.id);
                 const categoryMeta = API_MARKET_CATEGORIES.find((c) => c.id === col.category);
-                const colWorkbenchHash = buildWorkbenchHash('developers/api-workbench', {
+                const colWorkbenchHash = buildWorkbenchPath('developers/api-workbench', {
                   collection: col.id,
                 });
 
@@ -527,7 +548,7 @@ export function DeveloperReferenceModule({
 
                       <div className="border-y border-[#0B1B36]/[0.06] dark:border-white/[0.07] divide-y divide-[#0B1B36]/[0.06] dark:divide-white/[0.07]">
                         {previewEndpoints.map((ep) => {
-                          const epWorkbenchHash = buildWorkbenchHash('developers/api-workbench', {
+                          const epWorkbenchHash = buildWorkbenchPath('developers/api-workbench', {
                             collection: col.id,
                             endpoint: ep.id,
                           });
@@ -745,7 +766,7 @@ export function DeveloperReferenceModule({
                   <span>{ui.sdkMarket.viewCardsBtn}</span>
                 </span>
                 <a
-                  href={buildWorkbenchHash('developers/sdk-workbench', {
+                  href={buildWorkbenchPath('developers/sdk-workbench', {
                     pkg: defaultSdk.id,
                     method: defaultMethod.id,
                   })}
@@ -753,7 +774,7 @@ export function DeveloperReferenceModule({
                   onClick={(e) =>
                     handleAnchorNav(
                       e,
-                      buildWorkbenchHash('developers/sdk-workbench', {
+                      buildWorkbenchPath('developers/sdk-workbench', {
                         pkg: defaultSdk.id,
                         method: defaultMethod.id,
                       }),
@@ -827,7 +848,7 @@ export function DeveloperReferenceModule({
               const pkgForked = socialState.forkedSdks.includes(pkg.id);
               const categoryMeta = SDK_MARKET_CATEGORIES.find((c) => c.id === pkg.category);
               const installText = formatBrandText(pkg.installCmd);
-              const pkgWorkbenchHash = buildWorkbenchHash('developers/sdk-workbench', {
+              const pkgWorkbenchHash = buildWorkbenchPath('developers/sdk-workbench', {
                 pkg: pkg.id,
               });
 
@@ -895,7 +916,7 @@ export function DeveloperReferenceModule({
 
                     <div className="border-y border-[#0B1B36]/[0.06] dark:border-white/[0.07] divide-y divide-[#0B1B36]/[0.06] dark:divide-white/[0.07]">
                       {previewMethods.map((method) => {
-                        const methodWorkbenchHash = buildWorkbenchHash('developers/sdk-workbench', {
+                        const methodWorkbenchHash = buildWorkbenchPath('developers/sdk-workbench', {
                           pkg: pkg.id,
                           method: method.id,
                         });

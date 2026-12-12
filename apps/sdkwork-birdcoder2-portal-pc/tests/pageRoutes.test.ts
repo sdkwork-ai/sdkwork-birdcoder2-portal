@@ -9,60 +9,99 @@ import {
   ADMIN_PAGE_IDS,
   ALL_DEDICATED_PAGE_IDS,
   buildWorkbenchHash,
+  buildWorkbenchPath,
   CONSOLE_PAGE_IDS,
   DEDICATED_PAGES,
   formatRouteHash,
+  formatRoutePath,
   getActiveHeaderSelection,
   getRouteSurface,
   isDedicatedPageId,
   parseHashQueryParams,
   parseHashToRoute,
+  parseLocationToRoute,
+  parsePathToRoute,
+  parseRouteHref,
+  parseRouteQueryParams,
 } from '@sdkwork/birdcoder2-portal-pc-core';
 
-test('parseHashToRoute resolves dedicated page hashes, console/admin routes, and home anchors', () => {
-  assert.deepEqual(parseHashToRoute(''), { page: 'home', sectionAnchor: null });
-  assert.deepEqual(parseHashToRoute('#'), { page: 'home', sectionAnchor: null });
-  assert.deepEqual(parseHashToRoute('#overview'), { page: 'home', sectionAnchor: 'overview' });
-  assert.deepEqual(parseHashToRoute('#surfaces'), { page: 'home', sectionAnchor: 'surfaces' });
-  assert.deepEqual(parseHashToRoute('#/products/appstore'), {
+test('parseRouteHref resolves history paths, console/admin routes, home anchors, and legacy hashes', () => {
+  assert.deepEqual(parseRouteHref(''), { page: 'home', sectionAnchor: null });
+  assert.deepEqual(parseRouteHref('/'), { page: 'home', sectionAnchor: null });
+  assert.deepEqual(parseRouteHref('#'), { page: 'home', sectionAnchor: null });
+  assert.deepEqual(parseRouteHref('/#overview'), { page: 'home', sectionAnchor: 'overview' });
+  assert.deepEqual(parseRouteHref('#overview'), { page: 'home', sectionAnchor: 'overview' });
+  assert.deepEqual(parseRouteHref('#surfaces'), { page: 'home', sectionAnchor: 'surfaces' });
+  assert.deepEqual(parseRouteHref('/#pricing'), { page: 'home', sectionAnchor: 'pricing' });
+  assert.deepEqual(parseRouteHref('/products/appstore'), {
     page: 'products/appstore',
     sectionAnchor: null,
   });
-  assert.deepEqual(parseHashToRoute('#/company/news/'), {
+  assert.deepEqual(parseRouteHref('/company/news/'), {
     page: 'company/news',
     sectionAnchor: null,
   });
-  assert.deepEqual(parseHashToRoute('#/legal/terms'), {
+  assert.deepEqual(parseRouteHref('/legal/terms'), {
     page: 'legal/terms',
     sectionAnchor: null,
   });
-  assert.deepEqual(parseHashToRoute('#/console'), {
+  assert.deepEqual(parseRouteHref('/console'), {
     page: 'console/workspace',
     sectionAnchor: null,
   });
-  assert.deepEqual(parseHashToRoute('#/admin'), {
+  assert.deepEqual(parseRouteHref('/admin'), {
     page: 'admin/operations',
     sectionAnchor: null,
   });
   assert.deepEqual(
-    parseHashToRoute('#/developers/api-workbench?collection=col-stripe-payments&endpoint=stripe-charge'),
+    parseRouteHref('/developers/api-workbench?collection=col-stripe-payments&endpoint=stripe-charge'),
     {
       page: 'developers/api-workbench',
       sectionAnchor: null,
     },
   );
   assert.deepEqual(
-    parseHashToRoute('#/developers/sdk-workbench?pkg=typescript&method=ts-reviews-run'),
+    parseRouteHref('/developers/sdk-workbench?pkg=typescript&method=ts-reviews-run'),
     {
       page: 'developers/sdk-workbench',
       sectionAnchor: null,
     },
   );
-  assert.deepEqual(parseHashToRoute('#/non-existent/route'), {
+  assert.deepEqual(parseRouteHref('/non-existent/route'), {
     page: 'home',
     sectionAnchor: null,
   });
+  // Legacy hash hrefs still parse so old shared links and unmigrated data keep resolving.
+  assert.deepEqual(parseRouteHref('#/products/appstore'), {
+    page: 'products/appstore',
+    sectionAnchor: null,
+  });
+  assert.deepEqual(parseRouteHref('#/non-existent/route'), {
+    page: 'home',
+    sectionAnchor: null,
+  });
+  assert.deepEqual(parseHashToRoute('#/legal/terms'), {
+    page: 'legal/terms',
+    sectionAnchor: null,
+  });
+  assert.deepEqual(parsePathToRoute('/products/appstore'), {
+    page: 'products/appstore',
+    sectionAnchor: null,
+  });
+  assert.deepEqual(parsePathToRoute('/'), { page: 'home', sectionAnchor: null });
 
+  const builtApiPath = buildWorkbenchPath('developers/api-workbench', {
+    collection: 'col-stripe-payments',
+    endpoint: 'stripe-charge',
+  });
+  assert.equal(
+    builtApiPath,
+    '/developers/api-workbench?collection=col-stripe-payments&endpoint=stripe-charge',
+  );
+  const parsedParams = parseRouteQueryParams(builtApiPath);
+  assert.equal(parsedParams.get('collection'), 'col-stripe-payments');
+  assert.equal(parsedParams.get('endpoint'), 'stripe-charge');
+  // Legacy hash builder/parser keep their old shape for compatibility.
   const builtApiHash = buildWorkbenchHash('developers/api-workbench', {
     collection: 'col-stripe-payments',
     endpoint: 'stripe-charge',
@@ -71,9 +110,42 @@ test('parseHashToRoute resolves dedicated page hashes, console/admin routes, and
     builtApiHash,
     '#/developers/api-workbench?collection=col-stripe-payments&endpoint=stripe-charge',
   );
-  const parsedParams = parseHashQueryParams(builtApiHash);
-  assert.equal(parsedParams.get('collection'), 'col-stripe-payments');
-  assert.equal(parsedParams.get('endpoint'), 'stripe-charge');
+  assert.equal(parseHashQueryParams(builtApiHash).get('endpoint'), 'stripe-charge');
+});
+
+test('parseLocationToRoute prefers the pathname and preserves legacy hash queries', () => {
+  assert.deepEqual(
+    parseLocationToRoute({ pathname: '/products/appstore', search: '', hash: '' }),
+    { page: 'products/appstore', sectionAnchor: null, search: '' },
+  );
+  assert.deepEqual(
+    parseLocationToRoute({
+      pathname: '/developers/api-workbench',
+      search: '?endpoint=stripe-charge',
+      hash: '',
+    }),
+    { page: 'developers/api-workbench', sectionAnchor: null, search: '?endpoint=stripe-charge' },
+  );
+  assert.deepEqual(
+    parseLocationToRoute({ pathname: '/', search: '', hash: '#/legal/terms' }),
+    { page: 'legal/terms', sectionAnchor: null, search: '' },
+  );
+  assert.deepEqual(
+    parseLocationToRoute({
+      pathname: '/',
+      search: '',
+      hash: '#/developers/sdk-workbench?pkg=typescript&method=ts-reviews-run',
+    }),
+    {
+      page: 'developers/sdk-workbench',
+      sectionAnchor: null,
+      search: '?pkg=typescript&method=ts-reviews-run',
+    },
+  );
+  assert.deepEqual(
+    parseLocationToRoute({ pathname: '/', search: '', hash: '#pricing' }),
+    { page: 'home', sectionAnchor: 'pricing', search: '' },
+  );
 });
 
 test('getRouteSurface isolates app, console, and admin route prefixes cleanly', () => {
@@ -89,7 +161,21 @@ test('getRouteSurface isolates app, console, and admin route prefixes cleanly', 
   }
 });
 
-test('formatRouteHash round-trips all dedicated page IDs', () => {
+test('formatRoutePath round-trips all dedicated page IDs as history paths', () => {
+  assert.equal(formatRoutePath('home'), '/');
+  assert.equal(formatRoutePath('home', 'overview'), '/');
+  assert.equal(formatRoutePath('home', 'pricing'), '/#pricing');
+  for (const id of ALL_DEDICATED_PAGE_IDS) {
+    const path = formatRoutePath(id);
+    assert.equal(path, `/${id}`);
+    assert.deepEqual(parseRouteHref(path), { page: id, sectionAnchor: null });
+    assert.deepEqual(parsePathToRoute(path), { page: id, sectionAnchor: null });
+  }
+  assert.equal(formatRoutePath('console/workspace'), '/console/workspace');
+  assert.equal(formatRoutePath('admin/operations'), '/admin/operations');
+});
+
+test('formatRouteHash keeps the legacy hash shape for compatibility', () => {
   assert.equal(formatRouteHash('home'), '#overview');
   assert.equal(formatRouteHash('home', 'pricing'), '#pricing');
   for (const id of ALL_DEDICATED_PAGE_IDS) {
@@ -105,7 +191,8 @@ test('every header, footer, and mobile quick link across all 4 locales maps to a
     assert.ok(pageBundle, `Missing PAGES_TRANSLATIONS for locale ${locale}`);
 
     for (const group of t.header.navGroups) {
-      const groupParsed = parseHashToRoute(group.href);
+      const groupParsed = parseRouteHref(group.href);
+      assert.ok(group.href.startsWith('/'), `Header group ${locale}:${group.id} must use a history path`);
       assert.notEqual(
         groupParsed.page,
         'home',
@@ -114,7 +201,8 @@ test('every header, footer, and mobile quick link across all 4 locales maps to a
       assert.ok(isDedicatedPageId(groupParsed.page));
 
       for (const item of group.items) {
-        const parsed = parseHashToRoute(item.href);
+        const parsed = parseRouteHref(item.href);
+        assert.ok(item.href.startsWith('/'), `Header item ${locale}:${group.id}:${item.label} must use a history path`);
         assert.notEqual(
           parsed.page,
           'home',
@@ -128,7 +216,8 @@ test('every header, footer, and mobile quick link across all 4 locales maps to a
 
     for (const col of t.footer.columns) {
       for (const link of col.links) {
-        const parsed = parseHashToRoute(link.href);
+        const parsed = parseRouteHref(link.href);
+        assert.ok(link.href.startsWith('/'), `Footer link ${locale}:${col.heading}:${link.label} must use a history path`);
         assert.notEqual(
           parsed.page,
           'home',
@@ -145,7 +234,8 @@ test('every header, footer, and mobile quick link across all 4 locales maps to a
 
     const eco = ECOSYSTEM_TRANSLATIONS[locale as keyof typeof ECOSYSTEM_TRANSLATIONS];
     for (const quick of eco.mobileDrawer.quickLinks) {
-      const parsed = parseHashToRoute(quick.href);
+      const parsed = parseRouteHref(quick.href);
+      assert.ok(quick.href.startsWith('/'), `Mobile drawer quickLink ${locale}:${quick.label} must use a history path`);
       assert.notEqual(
         parsed.page,
         'home',

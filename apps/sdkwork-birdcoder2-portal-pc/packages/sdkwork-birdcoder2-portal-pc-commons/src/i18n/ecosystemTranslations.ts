@@ -338,9 +338,9 @@ export const ECOSYSTEM_TRANSLATIONS: Record<SupportedLocale, EcosystemLocaleCopy
     mobileDrawer: {
       quickLinksLabel: 'Platform',
       quickLinks: [
-        { label: 'App Store', href: '#/products/appstore' },
-        { label: 'Scaffolding', href: '#/products/scaffolding' },
-        { label: 'Pricing', href: '#/business/enterprise' },
+        { label: 'App Store', href: '/products/appstore' },
+        { label: 'Scaffolding', href: '/products/scaffolding' },
+        { label: 'Pricing', href: '/business/enterprise' },
       ],
     },
     backToTop: {
@@ -558,9 +558,9 @@ export const ECOSYSTEM_TRANSLATIONS: Record<SupportedLocale, EcosystemLocaleCopy
     mobileDrawer: {
       quickLinksLabel: '快捷直达',
       quickLinks: [
-        { label: 'App Store', href: '#/products/appstore' },
-        { label: '开发脚手架', href: '#/products/scaffolding' },
-        { label: '定价方案', href: '#/business/enterprise' },
+        { label: 'App Store', href: '/products/appstore' },
+        { label: '开发脚手架', href: '/products/scaffolding' },
+        { label: '定价方案', href: '/business/enterprise' },
       ],
     },
     backToTop: {
@@ -778,9 +778,9 @@ export const ECOSYSTEM_TRANSLATIONS: Record<SupportedLocale, EcosystemLocaleCopy
     mobileDrawer: {
       quickLinksLabel: 'プラットフォーム',
       quickLinks: [
-        { label: 'App Store', href: '#/products/appstore' },
-        { label: 'スキャフォールド', href: '#/products/scaffolding' },
-        { label: '料金プラン', href: '#/business/enterprise' },
+        { label: 'App Store', href: '/products/appstore' },
+        { label: 'スキャフォールド', href: '/products/scaffolding' },
+        { label: '料金プラン', href: '/business/enterprise' },
       ],
     },
     backToTop: {
@@ -998,9 +998,9 @@ export const ECOSYSTEM_TRANSLATIONS: Record<SupportedLocale, EcosystemLocaleCopy
     mobileDrawer: {
       quickLinksLabel: 'Plataforma',
       quickLinks: [
-        { label: 'App Store', href: '#/products/appstore' },
-        { label: 'Scaffolding', href: '#/products/scaffolding' },
-        { label: 'Precios', href: '#/business/enterprise' },
+        { label: 'App Store', href: '/products/appstore' },
+        { label: 'Scaffolding', href: '/products/scaffolding' },
+        { label: 'Precios', href: '/business/enterprise' },
       ],
     },
     backToTop: {

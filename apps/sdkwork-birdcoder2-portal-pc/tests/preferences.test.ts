@@ -25,6 +25,20 @@ test('resolveInitialLocale prioritizes saved preference over browser languages',
   assert.equal(resolveInitialLocale('unknown', ['fr-FR']), 'en');
 });
 
+test('resolveInitialLocale auto-adapts to the browser/OS language list when nothing is saved', () => {
+  // navigator.languages is the ordered OS/browser preference list: the first entry that maps
+  // to a supported locale wins, unsupported entries are skipped, and an empty list falls
+  // back to English. Nothing saved means the live list is re-read on every visit (and on
+  // languagechange), so changing the OS/browser language is picked up without clearing
+  // storage — only an explicit pick is persisted by PreferencesProvider.setLocale.
+  assert.equal(resolveInitialLocale(null, ['zh-TW', 'en-US']), 'zh-CN');
+  assert.equal(resolveInitialLocale(null, ['en-GB']), 'en');
+  assert.equal(resolveInitialLocale(null, ['de-DE', 'ja-JP']), 'ja');
+  assert.equal(resolveInitialLocale(null, ['es-419', 'zh-CN']), 'es');
+  assert.equal(resolveInitialLocale(null, []), 'en');
+  assert.equal(normalizeLocale('zh-Hant-TW'), 'zh-CN');
+});
+
 test('resolveTheme respects explicit light/dark and falls back to dark mode by default', () => {
   assert.equal(resolveTheme('light', true), 'light');
   assert.equal(resolveTheme('dark', false), 'dark');

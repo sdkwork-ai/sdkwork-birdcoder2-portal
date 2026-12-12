@@ -1088,7 +1088,7 @@ export function DedicatedPageView({
                 className="flex items-center gap-1.5 text-xs text-[#4B6488] dark:text-[#93ACD3]"
               >
                 <a
-                  href="#overview"
+                  href="/"
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigatePage('home');
@@ -1175,7 +1175,7 @@ export function DedicatedPageView({
                 className="flex items-center gap-1.5 text-xs text-[#4B6488] dark:text-[#93ACD3]"
               >
                 <a
-                  href="#overview"
+                  href="/"
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigatePage('home');
@@ -1351,7 +1351,7 @@ export function DedicatedPageView({
               {bundle.ui.relatedHeading}
             </h2>
             <a
-              href="#overview"
+              href="/"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigatePage('home');

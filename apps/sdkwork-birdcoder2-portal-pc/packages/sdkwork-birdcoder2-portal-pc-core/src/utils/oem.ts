@@ -76,7 +76,7 @@ export const ACCENT_STORAGE_KEY = 'birdcoder_accent_theme';
 export const CUSTOM_ACCENT_STORAGE_KEY = 'birdcoder_custom_accent_hex';
 export const OEM_STORAGE_KEY = 'birdcoder_oem_config';
 
-export const DEFAULT_OPEN_PLATFORM_URL = '#/marketplace/api';
+export const DEFAULT_OPEN_PLATFORM_URL = '/marketplace/api';
 export const ONLINE_EXPERIENCE_URL = 'https://chat.birdcoder.com';
 export const CONSOLE_PLATFORM_URL = 'https://platform.birdcoder.com/console';
 export const DEFAULT_COMING_SOON_PLATFORMS: PlatformOsId[] = [
