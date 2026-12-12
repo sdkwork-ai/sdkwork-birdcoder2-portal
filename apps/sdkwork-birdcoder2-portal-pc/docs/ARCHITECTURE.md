@@ -39,6 +39,8 @@ packages never import `admin-*`, and only `admin-*` references the `/backend/v3/
 - `iamRuntime.ts` — appbase IAM runtime and the single global `TokenManager`.
 - `runtime.ts` — assembles the cached runtime bundle once and registers search-index contributors.
 - `routes.ts` — hash route parsing and surface resolution.
+- `downloads.ts` — loads the served download catalog before the first render
+  ([`DOWNLOAD_CONFIG.md`](DOWNLOAD_CONFIG.md)).
 
 Host adapters are selected through `pc-core`'s `HostAdapter` contract; capability packages never touch
 a native global.
@@ -62,6 +64,7 @@ exemption and add `contracts.sdkDependencies`.
 | Standalone base URLs | same-origin `/` |
 | Cloud base URLs | `https://api<lifecycleSuffix>.sdkwork.com` (registered platform gateway edge) |
 | Runtime document | `etc/browser/*.json` → (build) `public/runtime-env.json` → `runtime-env.js` → `globalThis.SDKWORK_RUNTIME_ENV` |
+| Download catalog | `public/config/downloads.config.json` → served at `/config/downloads.config.json`; editable in a deployed `dist/` without a rebuild ([`DOWNLOAD_CONFIG.md`](DOWNLOAD_CONFIG.md)) |
 | Dev server | Vite on `127.0.0.1:5192`, serve-only runtime-env middleware |
 
 ## 5. Verification

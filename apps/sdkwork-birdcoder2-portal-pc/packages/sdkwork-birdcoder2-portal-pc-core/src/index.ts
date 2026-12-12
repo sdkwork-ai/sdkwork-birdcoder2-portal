@@ -10,6 +10,7 @@ export * from './utils/codexState';
 export * from './utils/preferences';
 export * from './utils/oem';
 export * from './utils/platformDetection';
+export * from './downloads';
 export * from './utils/commercialState';
 export * from './utils/socialChannels';
 export * from './utils/pageRoutes';

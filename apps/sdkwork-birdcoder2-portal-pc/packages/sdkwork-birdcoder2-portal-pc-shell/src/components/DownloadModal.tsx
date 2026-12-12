@@ -19,6 +19,7 @@ import {
   DOWNLOAD_TRANSLATIONS,
   ECOSYSTEM_TRANSLATIONS,
   MiniProgramQrCard,
+  useDownloadCatalog,
   usePreferences,
   useRuntime,
 } from '@sdkwork/birdcoder2-portal-pc-commons';
@@ -62,6 +63,7 @@ export function DownloadModal({
   const { locale, oemConfig, detectedPlatform, localizeBrandData, formatBrandText, t } =
     usePreferences();
   const { enqueueBackgroundJob } = useRuntime();
+  const catalog = useDownloadCatalog();
 
   const dl = localizeBrandData(DOWNLOAD_TRANSLATIONS[locale]);
   const eco = localizeBrandData(ECOSYSTEM_TRANSLATIONS[locale]);
@@ -150,7 +152,7 @@ export function DownloadModal({
     }
   })();
 
-  const rawTabArtifacts = activeOsForTab ? getArtifactsForOs(activeOsForTab) : [];
+  const rawTabArtifacts = activeOsForTab ? getArtifactsForOs(catalog, activeOsForTab) : [];
   const visibleTabArtifacts =
     activeTab === 'mobile' && (activeOsForTab === 'ios' || activeOsForTab === 'android')
       ? filterArtifactsByDeviceForm(rawTabArtifacts, mobileDeviceFilter)
@@ -159,7 +161,8 @@ export function DownloadModal({
   const resolvedTabArtifact: DownloadArtifact | null = activeOsForTab
     ? visibleTabArtifacts.find((item) => item.id === selectedArtifactId) ??
       rawTabArtifacts.find((item) => item.id === selectedArtifactId) ??
-      (visibleTabArtifacts[0] ?? resolveArtifact(activeOsForTab, detectedPlatform.arch))
+      (visibleTabArtifacts[0] ??
+        resolveArtifact(catalog, activeOsForTab, detectedPlatform.arch))
     : null;
 
   const activeQrUrl = useMemo(() => {
@@ -262,7 +265,7 @@ export function DownloadModal({
   const renderComingSoonWaitlist = (os: PlatformOsId, pkgName: string) => {
     const subscribedEmail = waitlistRegistry[os];
     const osShort = dl.osRows[os].shortName;
-    const plannedArtifacts = getArtifactsForOs(os);
+    const plannedArtifacts = getArtifactsForOs(catalog, os);
 
     return (
       <div

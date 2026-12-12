@@ -1,11 +1,12 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildQrSvgData, DOWNLOAD_TRANSLATIONS } from '@sdkwork/birdcoder2-portal-pc-commons';
 import {
   DESKTOP_OS_ORDER,
   detectDeviceFormFactor,
   detectPlatformFromSignals,
-  DOWNLOAD_ARTIFACTS,
+  type DownloadCatalog,
   filterArtifactsByDeviceForm,
   getArtifactsForOs,
   getFirstAvailableOs,
@@ -13,9 +14,38 @@ import {
   isMobileOs,
   isOsComingSoon,
   MOBILE_OS_ORDER,
+  normalizeDownloadConfig,
   resolveArtifact,
   triggerDirectArtifactDownload,
 } from '@sdkwork/birdcoder2-portal-pc-core';
+
+/**
+ * The download catalog is authored data, so the contract test loads the same document the browser
+ * fetches instead of importing a hardcoded array.
+ */
+const DOWNLOAD_CONFIG_PATH = new URL('../public/config/downloads.config.json', import.meta.url);
+
+function readDownloadConfigDocument(): unknown {
+  return JSON.parse(readFileSync(DOWNLOAD_CONFIG_PATH, 'utf8'));
+}
+
+const publishedConfig = normalizeDownloadConfig(readDownloadConfigDocument());
+const catalog: DownloadCatalog = publishedConfig.catalog;
+
+test('the published download configuration normalizes without reporting a single issue', () => {
+  assert.deepEqual(publishedConfig.issues, []);
+  assert.equal(catalog.source, 'config');
+  assert.ok(catalog.artifacts.length >= 20, 'every platform family must ship at least one build');
+  assert.match(catalog.release.version, /^\d+\.\d+\.\d+$/u);
+  assert.ok(catalog.release.downloadBaseUrl.startsWith('https://'));
+
+  const ids = catalog.artifacts.map((artifact) => artifact.id);
+  assert.equal(new Set(ids).size, ids.length, 'artifact ids must stay unique');
+
+  for (const os of [...DESKTOP_OS_ORDER, ...MOBILE_OS_ORDER]) {
+    assert.ok(getArtifactsForOs(catalog, os).length >= 1, `Expected artifacts for ${os}`);
+  }
+});
 
 test('detectPlatformFromSignals detects macOS Apple Silicon and Intel via Client Hints', () => {
   const appleSilicon = detectPlatformFromSignals({
@@ -123,22 +153,38 @@ test('detectPlatformFromSignals detects HarmonyOS PC/Mobile, iPadOS Touch, iOS, 
   assert.equal(android.isMobile, true);
 });
 
-test('resolveArtifact returns valid matching OS and CPU architecture artifacts across all platforms', () => {
+test('resolveArtifact returns the matching OS and CPU architecture build from the catalog', () => {
   for (const os of [...DESKTOP_OS_ORDER, ...MOBILE_OS_ORDER]) {
-    const items = getArtifactsForOs(os);
-    assert.ok(items.length >= 1, `Expected artifacts for ${os}`);
-    const resolved = resolveArtifact(os, items[0].arch);
+    const items = getArtifactsForOs(catalog, os);
+    const resolved = resolveArtifact(catalog, os, items[0].arch);
+    assert.ok(resolved, `Expected a resolved artifact for ${os}`);
     assert.equal(resolved.os, os);
   }
 
-  assert.equal(resolveArtifact('linux', 'arm64').pkgName, 'Birdcoder-1.8.0-linux-arm64.deb');
-  assert.equal(resolveArtifact('linux', 'x64').pkgName, 'Birdcoder-1.8.0-linux-amd64.deb');
-  assert.equal(resolveArtifact('windows', 'arm64').pkgName, 'Birdcoder-1.8.0-Windows-arm64.exe');
-  assert.equal(resolveArtifact('macos', 'arm64').pkgName, 'Birdcoder-1.8.0-macOS-arm64.dmg');
+  assert.equal(
+    resolveArtifact(catalog, 'linux', 'arm64')?.pkgName,
+    'Birdcoder-1.8.0-linux-arm64.deb',
+  );
+  assert.equal(
+    resolveArtifact(catalog, 'linux', 'x64')?.pkgName,
+    'Birdcoder-1.8.0-linux-amd64.deb',
+  );
+  assert.equal(
+    resolveArtifact(catalog, 'windows', 'arm64')?.pkgName,
+    'Birdcoder-1.8.0-Windows-arm64.exe',
+  );
+  assert.equal(
+    resolveArtifact(catalog, 'macos', 'arm64')?.pkgName,
+    'Birdcoder-1.8.0-macOS-arm64.dmg',
+  );
+
+  // A platform the catalog does not describe resolves to null instead of a placeholder artifact.
+  const empty = normalizeDownloadConfig({ release: { version: '9.9.9' }, artifacts: [] }).catalog;
+  assert.equal(resolveArtifact(empty, 'macos', 'arm64'), null);
 });
 
 test('mini-program artifacts use direct QR scanning and never trigger binary download', () => {
-  const miniApps = getArtifactsForOs('miniprogram');
+  const miniApps = getArtifactsForOs(catalog, 'miniprogram');
   assert.equal(miniApps.length, 2);
 
   for (const app of miniApps) {
@@ -159,7 +205,8 @@ test('comingSoon configuration blocks binary download and computes available fal
   assert.equal(isOsComingSoon('linux', comingSoon), true);
   assert.equal(isOsComingSoon('macos', comingSoon), false);
 
-  const linuxDeb = resolveArtifact('linux', 'x64');
+  const linuxDeb = resolveArtifact(catalog, 'linux', 'x64');
+  assert.ok(linuxDeb);
   assert.equal(isArtifactComingSoon(linuxDeb, comingSoon), true);
   assert.equal(triggerDirectArtifactDownload(linuxDeb, { comingSoonPlatforms: comingSoon }), false);
 
@@ -169,7 +216,7 @@ test('comingSoon configuration blocks binary download and computes available fal
 
 test('download artifacts omit redundant file size labels across desktop and mobile builds', () => {
   for (const os of [...DESKTOP_OS_ORDER, ...MOBILE_OS_ORDER]) {
-    for (const artifact of getArtifactsForOs(os)) {
+    for (const artifact of getArtifactsForOs(catalog, os)) {
       assert.equal('sizeLabel' in artifact, false);
     }
   }
@@ -201,18 +248,21 @@ test('mobile downloads distinguish phone, tablet HD, and multi-channel delivery 
     'phone',
   );
 
-  const iosTabletBuilds = filterArtifactsByDeviceForm(getArtifactsForOs('ios'), 'tablet');
+  const iosTabletBuilds = filterArtifactsByDeviceForm(getArtifactsForOs(catalog, 'ios'), 'tablet');
   assert.ok(iosTabletBuilds.some((a) => a.id === 'ios-ipados-hd'));
-  assert.equal(resolveArtifact('ios', 'arm64', true).id, 'ios-ipados-hd');
-  assert.equal(resolveArtifact('android', 'arm64', true).id, 'android-tablet-hd');
+  assert.equal(resolveArtifact(catalog, 'ios', 'arm64', true)?.id, 'ios-ipados-hd');
+  assert.equal(resolveArtifact(catalog, 'android', 'arm64', true)?.id, 'android-tablet-hd');
 
-  const androidPhoneBuilds = filterArtifactsByDeviceForm(getArtifactsForOs('android'), 'phone');
+  const androidPhoneBuilds = filterArtifactsByDeviceForm(
+    getArtifactsForOs(catalog, 'android'),
+    'phone',
+  );
   assert.equal(androidPhoneBuilds.some((a) => a.id === 'android-tablet-hd'), false);
   assert.ok(androidPhoneBuilds.some((a) => a.id === 'android-arm64'));
   assert.ok(androidPhoneBuilds.some((a) => a.id === 'android-playstore'));
 
   for (const loc of ['en', 'zh-CN', 'ja', 'es'] as const) {
-    for (const artifact of DOWNLOAD_ARTIFACTS) {
+    for (const artifact of catalog.artifacts) {
       assert.ok(
         DOWNLOAD_TRANSLATIONS[loc].artifactLabels[artifact.id],
         `Missing translation for ${artifact.id} in locale ${loc}`,

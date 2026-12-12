@@ -1,6 +1,7 @@
 export * from './contexts/PreferencesContext';
 export * from './contexts/RuntimeContext';
 export * from './hooks/useViewportClass';
+export * from './hooks/useDownloadCatalog';
 export * from './components/OpenAILogo';
 export * from './components/HeroStarfieldCanvas';
 export * from './components/MiniProgramQrCard';

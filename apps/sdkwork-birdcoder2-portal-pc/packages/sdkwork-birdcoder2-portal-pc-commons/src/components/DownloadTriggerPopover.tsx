@@ -20,6 +20,7 @@ import {
   resolveArtifact,
 } from '@sdkwork/birdcoder2-portal-pc-core';
 import { usePreferences } from '../contexts/PreferencesContext';
+import { useDownloadCatalog } from '../hooks/useDownloadCatalog';
 import { DOWNLOAD_TRANSLATIONS } from '../i18n/downloadTranslations';
 import { buildQrSvgData } from '../utils/qrMatrix';
 import { MiniProgramQrCard } from './MiniProgramQrCard';
@@ -114,6 +115,7 @@ export function DownloadTriggerPopover({
   onOpenAllOptions,
 }: DownloadTriggerPopoverProps) {
   const { locale, detectedPlatform, oemConfig, localizeBrandData } = usePreferences();
+  const catalog = useDownloadCatalog();
   const dl = localizeBrandData(DOWNLOAD_TRANSLATIONS[locale]);
 
   const [open, setOpen] = useState(false);
@@ -124,8 +126,10 @@ export function DownloadTriggerPopover({
   const [copiedQrLink, setCopiedQrLink] = useState(false);
 
   const comingSoonPlatforms = oemConfig.comingSoonPlatforms;
-  const defaultArtifact = resolveArtifact(detectedPlatform.os, detectedPlatform.arch);
-  const isDefaultComingSoon = isArtifactComingSoon(defaultArtifact, comingSoonPlatforms);
+  const defaultArtifact = resolveArtifact(catalog, detectedPlatform.os, detectedPlatform.arch);
+  const isDefaultComingSoon = defaultArtifact
+    ? isArtifactComingSoon(defaultArtifact, comingSoonPlatforms)
+    : false;
   const resolvedArchShort =
     detectedPlatform.arch === 'arm64'
       ? 'ARM64'
@@ -161,14 +165,14 @@ export function DownloadTriggerPopover({
     setActiveOs(os);
   };
 
-  const handleTriggerPrimary = () => {
-    if (defaultArtifact.deliveryType === 'qr') {
+  const handleTriggerPrimary = (artifact: DownloadArtifact) => {
+    if (artifact.deliveryType === 'qr') {
       activateOs('miniprogram');
       updateOpen(!open);
       return;
     }
     updateOpen(false);
-    onDownloadArtifact(defaultArtifact);
+    onDownloadArtifact(artifact);
   };
 
   const handleSelectPlatform = (platformId: string) => {
@@ -182,13 +186,19 @@ export function DownloadTriggerPopover({
       return;
     }
     const preferredArch = os === detectedPlatform.os ? detectedPlatform.arch : undefined;
-    const artifact = resolveArtifact(os, preferredArch);
+    const artifact = resolveArtifact(catalog, os, preferredArch);
+    if (!artifact) {
+      activateOs(os);
+      return;
+    }
     updateOpen(false);
     onDownloadArtifact(artifact);
   };
 
   const handleSelectOption = (platformId: string, optionId: string) => {
-    const artifact = getArtifactsForOs(platformId as PlatformOsId).find((item) => item.id === optionId);
+    const artifact = getArtifactsForOs(catalog, platformId as PlatformOsId).find(
+      (item) => item.id === optionId,
+    );
     if (!artifact || artifact.deliveryType === 'qr') {
       return;
     }
@@ -196,7 +206,7 @@ export function DownloadTriggerPopover({
     onDownloadArtifact(artifact);
   };
 
-  const activeOsArtifacts = getArtifactsForOs(activeOs);
+  const activeOsArtifacts = getArtifactsForOs(catalog, activeOs);
   const isMobileActive = isMobileOs(activeOs) && activeOs !== 'miniprogram';
   const filteredActiveArtifacts = isMobileActive
     ? filterArtifactsByDeviceForm(activeOsArtifacts, deviceFilter)
@@ -218,6 +228,28 @@ export function DownloadTriggerPopover({
   }, [activeQrArtifact?.qrUrl, activeOs, oemConfig.websiteDomain]);
 
   const qrMatrix = useMemo(() => buildQrSvgData(activeQrUrl, 2), [activeQrUrl]);
+
+  // No catalog artifact for this platform means the download configuration is unreachable or
+  // carries no build for it. Render a disabled trigger instead of a menu that cannot act.
+  if (!defaultArtifact) {
+    return (
+      <button
+        type="button"
+        data-testid={triggerTestId}
+        className={
+          buttonClassName
+          ?? 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E4EEFE] dark:bg-[#16294A] text-[#4B6488] dark:text-[#93ACD3] text-xs font-medium cursor-not-allowed'
+        }
+        disabled
+        aria-label={dl.allPlatformsTriggerAria}
+      >
+        <Clock className="w-4 h-4 shrink-0" />
+        <span>{dl.comingSoon.shortTag}</span>
+      </button>
+    );
+  }
+
+  const triggerArtifact: DownloadArtifact = defaultArtifact;
 
   const handleCopyInstallUrl = async (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -367,7 +399,7 @@ export function DownloadTriggerPopover({
   const buildPlatform = (os: PlatformOsId): SdkworkDownloadMenuPlatform => {
     const meta = dl.osRows[os];
     const osComingSoon = isOsComingSoon(os, comingSoonPlatforms);
-    const artifacts = getArtifactsForOs(os);
+    const artifacts = getArtifactsForOs(catalog, os);
     const isRowMobile = isMobileOs(os) && os !== 'miniprogram';
     const isActiveOs = os === activeOs;
     const rowArtifacts = isRowMobile
@@ -482,7 +514,7 @@ export function DownloadTriggerPopover({
       onOpenChange={updateOpen}
       onSelectOption={handleSelectOption}
       onSelectPlatform={handleSelectPlatform}
-      onTriggerPrimary={handleTriggerPrimary}
+      onTriggerPrimary={() => handleTriggerPrimary(triggerArtifact)}
       open={open}
       panelClassName="codex-scroll"
       placement={popoverPlacement}
