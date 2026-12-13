@@ -1,6 +1,12 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import { LOCALE_STORAGE_KEY, resolveInitialLocale, SupportedLocale } from '@sdkwork/birdcoder2-portal-pc-core';
+import {
+  LOCALE_EXPLICIT_STORAGE_KEY,
+  LOCALE_STORAGE_KEY,
+  resolveBrowserLocales,
+  resolveStoredLocaleChoice,
+  SupportedLocale,
+} from '@sdkwork/birdcoder2-portal-pc-core';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -39,10 +45,11 @@ const ERROR_COPY: Record<
 function getSafeLocale(): SupportedLocale {
   if (typeof window === 'undefined') return 'en';
   try {
-    return resolveInitialLocale(
+    return resolveStoredLocaleChoice(
       window.localStorage.getItem(LOCALE_STORAGE_KEY),
-      typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : [],
-    );
+      window.localStorage.getItem(LOCALE_EXPLICIT_STORAGE_KEY),
+      resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined),
+    ).locale;
   } catch {
     return 'en';
   }

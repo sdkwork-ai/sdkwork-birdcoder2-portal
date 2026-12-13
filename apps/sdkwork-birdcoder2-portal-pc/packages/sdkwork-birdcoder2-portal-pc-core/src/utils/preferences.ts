@@ -4,6 +4,8 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'birdcoder_theme';
 export const LOCALE_STORAGE_KEY = 'birdcoder_locale';
+export const LOCALE_EXPLICIT_STORAGE_KEY = 'birdcoder_locale_explicit';
+export const LOCALE_EXPLICIT_MARKER = '1';
 
 export interface LocaleOption {
   code: SupportedLocale;
@@ -27,7 +29,8 @@ export const THEME_OPTIONS: ThemePreference[] = ['light', 'dark', 'system'];
 
 export function normalizeLocale(input?: string | null): SupportedLocale | null {
   if (!input) return null;
-  const trimmed = input.trim().toLowerCase();
+  // Some WebViews and native bridges hand back `zh_CN` / `EN_us` instead of a BCP 47 tag.
+  const trimmed = input.trim().toLowerCase().replace(/_/g, '-');
   if (trimmed === 'en' || trimmed.startsWith('en-')) return 'en';
   if (trimmed === 'zh' || trimmed === 'zh-cn' || trimmed.startsWith('zh-hans') || trimmed.startsWith('zh-')) {
     return 'zh-CN';
@@ -35,6 +38,27 @@ export function normalizeLocale(input?: string | null): SupportedLocale | null {
   if (trimmed === 'ja' || trimmed.startsWith('ja-')) return 'ja';
   if (trimmed === 'es' || trimmed.startsWith('es-')) return 'es';
   return null;
+}
+
+export interface NavigatorLocaleSource {
+  languages?: readonly string[] | null;
+  language?: string | null;
+}
+
+/**
+ * Reads the browser/OS language list from a `navigator`-shaped object.
+ *
+ * `navigator.languages` is authoritative when it carries entries, but some WebViews expose an empty
+ * array; `??` alone would then detect nothing and fall back to English, so the scalar
+ * `navigator.language` is used as the last resort.
+ */
+export function resolveBrowserLocales(
+  source?: NavigatorLocaleSource | null
+): readonly string[] {
+  if (!source) return [];
+  const languages = source.languages?.filter((entry) => Boolean(entry)) ?? [];
+  if (languages.length > 0) return languages;
+  return source.language ? [source.language] : [];
 }
 
 export function resolveInitialLocale(
@@ -50,6 +74,31 @@ export function resolveInitialLocale(
   }
 
   return 'en';
+}
+
+export interface StoredLocaleChoice {
+  locale: SupportedLocale;
+  isExplicit: boolean;
+}
+
+/**
+ * Resolves the locale a visit starts with, separating an explicit pick from auto-detection.
+ *
+ * `LOCALE_STORAGE_KEY` alone cannot prove intent: builds before the auto-detect fix persisted the
+ * detected locale on every visit, so a bare value is legacy state and MUST be ignored in favor of
+ * the browser/OS language list. Only `setLocale` writes `LOCALE_EXPLICIT_STORAGE_KEY`, and only a
+ * tagged value outranks the live language list.
+ */
+export function resolveStoredLocaleChoice(
+  savedLocale?: string | null,
+  explicitMarker?: string | null,
+  browserLocales: readonly string[] = []
+): StoredLocaleChoice {
+  const fromSaved = normalizeLocale(savedLocale);
+  if (fromSaved && explicitMarker === LOCALE_EXPLICIT_MARKER) {
+    return { locale: fromSaved, isExplicit: true };
+  }
+  return { locale: resolveInitialLocale(null, browserLocales), isExplicit: false };
 }
 
 export function normalizeThemePreference(input?: string | null): ThemePreference {

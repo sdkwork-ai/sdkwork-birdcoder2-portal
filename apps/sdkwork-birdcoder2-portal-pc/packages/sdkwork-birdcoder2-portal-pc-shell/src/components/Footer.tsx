@@ -32,7 +32,9 @@ export function Footer({
 }: FooterProps) {
   const {
     locale,
+    isLocaleExplicit,
     setLocale,
+    setLocaleAuto,
     themePreference,
     setThemePreference,
     oemConfig,
@@ -234,6 +236,19 @@ export function Footer({
                 </button>
               );
             })}
+            <button
+              type="button"
+              data-testid="footer-locale-auto"
+              aria-pressed={!isLocaleExplicit}
+              onClick={() => setLocaleAuto()}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                isLocaleExplicit
+                  ? 'text-[#4B6488] dark:text-[#93ACD3] hover:text-[#0B1B36] dark:hover:text-white'
+                  : 'bg-[#2563EB] text-white'
+              }`}
+            >
+              {t.preferences.followSystemLabel}
+            </button>
           </div>
         </div>
 

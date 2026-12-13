@@ -24,6 +24,7 @@ export interface TranslationSchema {
   preferences: {
     languageLabel: string;
     selectLanguageAria: string;
+    followSystemLabel: string;
     themeLabel: string;
     themeAria: string;
     themeNames: Record<ThemePreference, string>;
@@ -339,6 +340,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationSchema> = {
     preferences: {
       languageLabel: 'Language',
       selectLanguageAria: 'Select interface language',
+      followSystemLabel: 'Follow system',
       themeLabel: 'Appearance',
       themeAria: 'Choose color theme',
       themeNames: {
@@ -1119,6 +1121,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationSchema> = {
     preferences: {
       languageLabel: '语言',
       selectLanguageAria: '选择界面语言',
+      followSystemLabel: '跟随系统',
       themeLabel: '外观主题',
       themeAria: '选择显示模式',
       themeNames: {
@@ -1941,6 +1944,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationSchema> = {
     preferences: {
       languageLabel: '言語',
       selectLanguageAria: '表示言語を選択',
+      followSystemLabel: 'システム設定に従う',
       themeLabel: '外観',
       themeAria: 'カラーテーマを選択',
       themeNames: {
@@ -2763,6 +2767,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationSchema> = {
     preferences: {
       languageLabel: 'Idioma',
       selectLanguageAria: 'Seleccionar idioma de la interfaz',
+      followSystemLabel: 'Seguir el sistema',
       themeLabel: 'Apariencia',
       themeAria: 'Seleccionar tema de color',
       themeNames: {
