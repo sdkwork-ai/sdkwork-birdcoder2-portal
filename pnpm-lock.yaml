@@ -368,6 +368,9 @@ importers:
       '@sdkwork/birdcoder2-portal-pc-workbench':
         specifier: workspace:*
         version: link:packages/sdkwork-birdcoder2-portal-pc-workbench
+      '@sdkwork/sdk-common':
+        specifier: workspace:*
+        version: link:../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.5(vite@8.2.2(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))

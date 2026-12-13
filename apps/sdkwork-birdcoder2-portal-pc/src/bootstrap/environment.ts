@@ -1,3 +1,4 @@
+import { resolveBaseUrlWithAlignProtocol } from '@sdkwork/sdk-common';
 import {
   buildRuntimeEnvironment,
   createBrowserHostAdapter,
@@ -98,7 +99,17 @@ export function resolveRuntimeEnvironment(): RuntimeEnvironmentConfig {
       ? 'desktop'
       : 'browser');
 
-  const applicationBaseUrl = bridge.appApiBaseUrl ?? bridge.sdkBaseUrl;
+  // The cloud production document declares a multi-domain candidate list
+  // (`https://api.birdcoder.com;https://api.birdcoder.cn`): resolve it through
+  // the shared sdk-common resolver so a www.birdcoder.cn page selects the .cn
+  // API edge and the scheme aligns with the page protocol (HTTP stays HTTP).
+  const configuredBaseUrl = bridge.appApiBaseUrl ?? bridge.sdkBaseUrl;
+  const applicationBaseUrl = configuredBaseUrl
+    ? resolveBaseUrlWithAlignProtocol({
+        baseUrls: configuredBaseUrl,
+        mode: deploymentProfile,
+      }).url
+    : undefined;
 
   return buildRuntimeEnvironment({
     lifecycleEnvironment,

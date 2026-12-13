@@ -7,7 +7,25 @@
   "archetypeNotes": "Client-only browser application root: the PC surface ships a static Vite bundle that consumes the SDKWork application API. It owns no HTTP public ingress, no database, and no Rust backend.",
   "cloudPublicHosts": {
     "platform.api-gateway": {
-      "httpHost": "api.sdkwork.com"
+      "httpHost": "api.sdkwork.com",
+      "httpHosts": [
+        "api.birdcoder.com",
+        "api.sdkwork.com",
+        "api.dtupay.com",
+        "api.noaper.com",
+        "api.sdkwork.cn",
+        "api.birdcoder.cn",
+        "api.dtupay.cn",
+        "api.noaper.cn",
+        "api.skubc.com",
+        "api.skubc.cn",
+        "api.zowalk.com",
+        "api.zowalk.cn",
+        "api.offer86.com",
+        "api.offer86.cn",
+        "api.86offer.com",
+        "api.86offer.cn"
+      ]
     }
   },
   "vocabulary": {
