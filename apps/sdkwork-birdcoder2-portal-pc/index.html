@@ -34,16 +34,22 @@
           root.classList.toggle('dark', resolved === 'dark');
           root.style.colorScheme = resolved;
           var locale = localStorage.getItem('birdcoder_locale');
-          if (locale) {
+          var explicitLocale = localStorage.getItem('birdcoder_locale_explicit');
+          var supportedLocale = { 'zh-CN': 1, en: 1, ja: 1, es: 1 };
+          if (locale && explicitLocale === '1' && supportedLocale[locale]) {
             root.lang = locale;
           } else {
-            // First visit: follow the browser/OS language list (navigator.languages is the
+            // No explicit pick: follow the browser/OS language list (navigator.languages is the
             // ordered preference list the OS/browser exposes) with the same mapping as
             // normalizeLocale in preferences.ts, so <html lang> matches the UI locale that
-            // PreferencesProvider resolves on mount.
-            var langs = navigator.languages || [navigator.language];
+            // PreferencesProvider resolves on mount. A bare `birdcoder_locale` without the
+            // explicit marker is legacy auto-detection state and must not win here.
+            var langs =
+              navigator.languages && navigator.languages.length
+                ? navigator.languages
+                : [navigator.language];
             for (var i = 0; i < langs.length; i++) {
-              var l = String(langs[i] || '').toLowerCase();
+              var l = String(langs[i] || '').toLowerCase().replace(/_/g, '-');
               if (l === 'en' || l.indexOf('en-') === 0) { root.lang = 'en'; break; }
               if (l === 'zh' || l.indexOf('zh-') === 0) { root.lang = 'zh-CN'; break; }
               if (l === 'ja' || l.indexOf('ja-') === 0) { root.lang = 'ja'; break; }

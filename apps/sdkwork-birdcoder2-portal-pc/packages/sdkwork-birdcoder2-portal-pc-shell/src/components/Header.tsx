@@ -55,7 +55,9 @@ export function Header({
 }: HeaderProps) {
   const {
     locale,
+    isLocaleExplicit,
     setLocale,
+    setLocaleAuto,
     themePreference,
     setThemePreference,
     oemConfig,
@@ -447,6 +449,22 @@ export function Header({
                       );
                     })}
                   </div>
+                  <button
+                    type="button"
+                    data-testid="locale-opt-auto"
+                    aria-pressed={!isLocaleExplicit}
+                    onClick={() => {
+                      setLocaleAuto();
+                      setActionsMenuOpen(false);
+                    }}
+                    className={`mt-1.5 w-full px-3 py-2 rounded-xl text-[13.5px] font-medium text-left transition-colors cursor-pointer ${
+                      isLocaleExplicit
+                        ? 'bg-white dark:bg-[#122447] text-[#0B1B36] dark:text-[#E2ECFF] hover:bg-[#E4EEFE] dark:hover:bg-[#17305D]'
+                        : 'bg-[#2563EB] text-white'
+                    }`}
+                  >
+                    {t.preferences.followSystemLabel}
+                  </button>
                 </div>
 
                 {/* Theme & OEM Section */}

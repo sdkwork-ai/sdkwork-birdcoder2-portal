@@ -22,11 +22,14 @@ import {
   detectBrowserPlatformSync,
 } from '@sdkwork/birdcoder2-portal-pc-core';
 import {
+  LOCALE_EXPLICIT_MARKER,
+  LOCALE_EXPLICIT_STORAGE_KEY,
   LOCALE_STORAGE_KEY,
-  normalizeLocale,
   normalizeThemePreference,
   ResolvedTheme,
+  resolveBrowserLocales,
   resolveInitialLocale,
+  resolveStoredLocaleChoice,
   resolveTheme,
   SupportedLocale,
   THEME_STORAGE_KEY,
@@ -35,7 +38,9 @@ import {
 
 interface PreferencesContextValue {
   locale: SupportedLocale;
+  isLocaleExplicit: boolean;
   setLocale: (locale: SupportedLocale) => void;
+  setLocaleAuto: () => void;
   themePreference: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setThemePreference: (theme: ThemePreference) => void;
@@ -111,20 +116,27 @@ function getEnvAndGlobalOem(): {
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const initialOverrides = useMemo(() => getEnvAndGlobalOem(), []);
 
-  const [locale, setLocaleState] = useState<SupportedLocale>(() =>
-    resolveInitialLocale(
-      typeof window !== 'undefined' ? readStorage(LOCALE_STORAGE_KEY) : null,
-      typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []
-    )
+  // A stored locale only outranks the browser/OS language list when the visitor chose it. Older
+  // builds persisted the auto-detected value on every visit, so a bare `birdcoder_locale` without
+  // the explicit marker is legacy detection state and is ignored here; otherwise those visitors
+  // stay frozen on the first language they ever saw.
+  const initialLocaleChoice = useMemo(
+    () =>
+      resolveStoredLocaleChoice(
+        typeof window !== 'undefined' ? readStorage(LOCALE_STORAGE_KEY) : null,
+        typeof window !== 'undefined' ? readStorage(LOCALE_EXPLICIT_STORAGE_KEY) : null,
+        resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined)
+      ),
+    []
   );
 
-  // A locale is only "explicit" when the visitor picked one (or a previous visit persisted
-  // that pick). Auto-detected locales stay unpersisted so the UI keeps following the
-  // browser/OS language list instead of freezing the first visit's detection forever.
-  const hasExplicitLocaleRef = useRef(
-    typeof window !== 'undefined' &&
-      normalizeLocale(readStorage(LOCALE_STORAGE_KEY)) !== null
+  const [locale, setLocaleState] = useState<SupportedLocale>(initialLocaleChoice.locale);
+  const [isLocaleExplicit, setLocaleExplicitState] = useState<boolean>(
+    initialLocaleChoice.isExplicit
   );
+
+  // Mirrors `isLocaleExplicit` for the window listener, which is registered once.
+  const hasExplicitLocaleRef = useRef(initialLocaleChoice.isExplicit);
 
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() =>
     normalizeThemePreference(typeof window !== 'undefined' ? readStorage(THEME_STORAGE_KEY) : null)
@@ -246,7 +258,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       setLocaleState(
         resolveInitialLocale(
           null,
-          typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []
+          resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined)
         )
       );
     };
@@ -256,8 +268,25 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
   const setLocale = (nextLocale: SupportedLocale) => {
     hasExplicitLocaleRef.current = true;
+    setLocaleExplicitState(true);
     writeStorage(LOCALE_STORAGE_KEY, nextLocale);
+    writeStorage(LOCALE_EXPLICIT_STORAGE_KEY, LOCALE_EXPLICIT_MARKER);
     setLocaleState(nextLocale);
+  };
+
+  // Returns the runtime to browser/OS auto-detection and clears the persisted pick, so the next
+  // visit (and a later `languagechange`) follows the live language list again.
+  const setLocaleAuto = () => {
+    hasExplicitLocaleRef.current = false;
+    setLocaleExplicitState(false);
+    removeStorage(LOCALE_STORAGE_KEY);
+    removeStorage(LOCALE_EXPLICIT_STORAGE_KEY);
+    setLocaleState(
+      resolveInitialLocale(
+        null,
+        resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined)
+      )
+    );
   };
 
   const setThemePreference = (nextTheme: ThemePreference) => {
@@ -295,7 +324,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     <PreferencesContext.Provider
       value={{
         locale,
+        isLocaleExplicit,
         setLocale,
+        setLocaleAuto,
         themePreference,
         resolvedTheme,
         setThemePreference,
