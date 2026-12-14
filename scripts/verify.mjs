@@ -91,6 +91,12 @@ const GATES = [
     args: ['--root', appRoot],
   },
   {
+    id: 'react-single-instance',
+    description: 'One React runtime per browser build — libraries peer-depend, the app pins dedupe, the lockfile resolves one version',
+    tool: 'check-react-single-instance.mjs',
+    args: ['--root', '.', '--dist'],
+  },
+  {
     id: 'client-host-packages',
     description: 'APP_PC_ARCHITECTURE_SPEC.md §12 — architecture-explicit native host packages (none expected)',
     tool: 'check-client-host-packages.mjs',

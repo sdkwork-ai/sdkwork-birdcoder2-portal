@@ -11,7 +11,9 @@
     "@sdkwork/birdcoder2-portal-pc-commons": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-console-core": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-console-shell": "workspace:*",
-    "lucide-react": "^0.546.0",
-    "react": "catalog:"
+    "lucide-react": "^0.546.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
   }
 }
