@@ -88,6 +88,17 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       portalRuntimeEnvDocumentPlugin(mode, deploymentProfile),
     ],
+    // React must exist exactly once in the browser bundle. Hooks read the dispatcher that
+    // `react-dom` installs on its own React instance, so a second copy makes every hook call in
+    // that copy fail with "Cannot read properties of null (reading 'useId')" at render time.
+    // Source-linked workspace packages (for example `@sdkwork/appbase-pc-react`) resolve bare
+    // specifiers from their own directory, which can land on a different `react` install than this
+    // application root's. `dedupe` pins `react`/`react-dom` — including subpath imports such as
+    // `react/jsx-runtime` and `react-dom/client` — to this root's copy for every importer
+    // (APP_PC_ARCHITECTURE_SPEC.md section 2.0.1: no package-specifier aliases are introduced).
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+    },
     server: {
       host: '127.0.0.1',
       port: 5192,
