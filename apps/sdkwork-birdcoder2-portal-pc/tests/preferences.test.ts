@@ -2,14 +2,19 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   cycleThemePreference,
+  DEFAULT_LOCALE,
+  FALLBACK_LOCALE,
   HEADER_LOCALE_OPTIONS,
   LOCALE_EXPLICIT_MARKER,
+  LOCALE_RUNTIME_CONFIG,
   normalizeLocale,
   normalizeThemePreference,
   resolveBrowserLocales,
   resolveInitialLocale,
+  resolveLocaleCandidates,
   resolveStoredLocaleChoice,
   resolveTheme,
+  SUPPORTED_LOCALES,
   toggleEnglishChineseLocale,
 } from '@sdkwork/birdcoder2-portal-pc-core';
 
@@ -39,23 +44,58 @@ test('resolveBrowserLocales falls back to navigator.language when the list is em
 test('resolveInitialLocale prioritizes saved preference over browser languages', () => {
   assert.equal(resolveInitialLocale('ja', ['zh-CN', 'en-US']), 'ja');
   assert.equal(resolveInitialLocale(null, ['fr-FR', 'zh-CN', 'en-US']), 'zh-CN');
-  assert.equal(resolveInitialLocale('unknown', ['fr-FR']), 'en');
+  assert.equal(resolveInitialLocale('unknown', ['fr-FR']), 'zh-CN');
 });
 
 test('resolveInitialLocale auto-adapts to the browser/OS language list when nothing is saved', () => {
   // navigator.languages is the ordered OS/browser preference list: the first entry that maps
   // to a supported locale wins, unsupported entries are skipped, and an empty list falls
-  // back to English. Nothing saved means the live list is re-read on every visit (and on
+  // back to the default locale, which is Chinese. Nothing saved means the live list is re-read on every visit (and on
   // languagechange), so changing the OS/browser language is picked up without clearing
   // storage — only an explicit pick is persisted by PreferencesProvider.setLocale.
   assert.equal(resolveInitialLocale(null, ['zh-TW', 'en-US']), 'zh-CN');
   assert.equal(resolveInitialLocale(null, ['en-GB']), 'en');
   assert.equal(resolveInitialLocale(null, ['de-DE', 'ja-JP']), 'ja');
   assert.equal(resolveInitialLocale(null, ['es-419', 'zh-CN']), 'es');
-  assert.equal(resolveInitialLocale(null, []), 'en');
+  assert.equal(resolveInitialLocale(null, []), 'zh-CN');
+  assert.equal(resolveInitialLocale(null, ['fr-FR', 'de-DE']), 'zh-CN');
+  assert.equal(resolveInitialLocale(null, ['ru-RU']), 'zh-CN');
   assert.equal(normalizeLocale('zh-Hant-TW'), 'zh-CN');
 });
 
+test('the runtime i18n configuration declares Chinese as the default and fallback locale', () => {
+  assert.equal(DEFAULT_LOCALE, 'zh-CN');
+  assert.equal(FALLBACK_LOCALE, 'zh-CN');
+  assert.equal(LOCALE_RUNTIME_CONFIG.defaultLocale, 'zh-CN');
+  assert.equal(LOCALE_RUNTIME_CONFIG.fallbackLocale, 'zh-CN');
+  assert.deepEqual([...SUPPORTED_LOCALES], ['en', 'zh-CN', 'ja', 'es']);
+  assert.deepEqual([...LOCALE_RUNTIME_CONFIG.activeLocales], [...SUPPORTED_LOCALES]);
+  assert.ok(LOCALE_RUNTIME_CONFIG.supportedLocales.includes(LOCALE_RUNTIME_CONFIG.defaultLocale));
+});
+
+test('resolveLocaleCandidates appends the Intl locale as a secondary detection hint', () => {
+  assert.deepEqual(
+    resolveLocaleCandidates({
+      navigator: { languages: ['fr-FR', 'zh-CN'], language: 'fr-FR' },
+      intlLocale: 'ja-JP',
+    }),
+    ['fr-FR', 'zh-CN', 'ja-JP'],
+  );
+  // Empty navigator list still yields the scalar language before the Intl hint.
+  assert.deepEqual(
+    resolveLocaleCandidates({
+      navigator: { languages: [], language: 'es-ES' },
+      intlLocale: 'en-US',
+    }),
+    ['es-ES', 'en-US'],
+  );
+  assert.deepEqual(
+    resolveLocaleCandidates({ navigator: { languages: ['zh-CN', 'zh'] }, intlLocale: 'zh-CN' }),
+    ['zh-CN', 'zh'],
+  );
+  assert.deepEqual(resolveLocaleCandidates({ navigator: null, intlLocale: 'ja-JP' }), ['ja-JP']);
+  assert.deepEqual(resolveLocaleCandidates({ navigator: null, intlLocale: null }), []);
+});
 test('resolveStoredLocaleChoice only lets an explicitly tagged pick outrank the browser list', () => {
   // A bare `birdcoder_locale` is legacy auto-detection state: builds before the fix persisted the
   // detected locale on every visit, which froze returning visitors on their first language.

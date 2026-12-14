@@ -27,8 +27,8 @@ import {
   LOCALE_STORAGE_KEY,
   normalizeThemePreference,
   ResolvedTheme,
-  resolveBrowserLocales,
   resolveInitialLocale,
+  resolveLocaleCandidates,
   resolveStoredLocaleChoice,
   resolveTheme,
   SupportedLocale,
@@ -91,6 +91,26 @@ function getSystemPrefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+/**
+ * Ordered locale hints for auto-detection: `navigator.languages` / `navigator.language` first,
+ * then the engine's Intl locale as a fallback for WebViews that report a useless navigator list.
+ */
+function getEnvironmentLocaleCandidates(): readonly string[] {
+  let intlLocale: string | null = null;
+  try {
+    intlLocale =
+      typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function'
+        ? Intl.DateTimeFormat().resolvedOptions().locale ?? null
+        : null;
+  } catch {
+    intlLocale = null;
+  }
+  return resolveLocaleCandidates({
+    navigator: typeof navigator !== 'undefined' ? navigator : null,
+    intlLocale,
+  });
+}
+
 function getEnvAndGlobalOem(): {
   accent?: AccentThemeId;
   customAccentHex?: string;
@@ -125,7 +145,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       resolveStoredLocaleChoice(
         typeof window !== 'undefined' ? readStorage(LOCALE_STORAGE_KEY) : null,
         typeof window !== 'undefined' ? readStorage(LOCALE_EXPLICIT_STORAGE_KEY) : null,
-        resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined)
+        getEnvironmentLocaleCandidates()
       ),
     []
   );
@@ -258,7 +278,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       setLocaleState(
         resolveInitialLocale(
           null,
-          resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined)
+          getEnvironmentLocaleCandidates()
         )
       );
     };
@@ -284,7 +304,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     setLocaleState(
       resolveInitialLocale(
         null,
-        resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined)
+        getEnvironmentLocaleCandidates()
       )
     );
   };

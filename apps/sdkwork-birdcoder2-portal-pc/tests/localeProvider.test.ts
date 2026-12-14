@@ -27,6 +27,7 @@ function renderProviderWith(
   storage: Record<string, string>,
   browserLocales: string[],
   browserLanguage: string = browserLocales[0] ?? 'en',
+  intlLocale: string | null = 'en-US',
 ): { locale: string; isExplicit: string; cta: string } {
   const store: Record<string, string> = { ...storage };
   const browserWindow = {
@@ -73,12 +74,23 @@ function renderProviderWith(
     removeEventListener: () => undefined,
   };
 
-  const html = renderToString(
-    React.createElement(PreferencesProvider, null, React.createElement(Probe)),
-  );
-  const content = html.replace(/^<span>/, '').replace(/<\/span>$/, '');
-  const [locale, isExplicit, ...ctaParts] = content.split('|');
-  return { locale, isExplicit, cta: ctaParts.join('|') };
+  // Pin the engine's Intl locale so the provider's secondary detection hint is deterministic.
+  const originalDateTimeFormat = Intl.DateTimeFormat;
+  if (intlLocale !== null) {
+    (Intl as unknown as { DateTimeFormat: unknown }).DateTimeFormat = function () {
+      return { resolvedOptions: () => ({ locale: intlLocale }) };
+    };
+  }
+  try {
+    const html = renderToString(
+      React.createElement(PreferencesProvider, null, React.createElement(Probe)),
+    );
+    const content = html.replace(/^<span>/, '').replace(/<\/span>$/, '');
+    const [locale, isExplicit, ...ctaParts] = content.split('|');
+    return { locale, isExplicit, cta: ctaParts.join('|') };
+  } finally {
+    (Intl as unknown as { DateTimeFormat: unknown }).DateTimeFormat = originalDateTimeFormat;
+  }
 }
 
 afterAll(() => {
@@ -127,5 +139,24 @@ test('an untagged import of a Japanese locale follows the browser too', () => {
 test('an empty navigator.languages list still detects from navigator.language', () => {
   const resolved = renderProviderWith({}, [], 'zh-CN');
   assert.equal(resolved.locale, 'zh-CN');
+  assert.equal(resolved.isExplicit, 'false');
+});
+
+test('an unsupported browser language falls back to the Chinese default', () => {
+  const resolved = renderProviderWith({}, ['fr-FR', 'de-DE'], 'fr-FR', 'fr-FR');
+  assert.equal(resolved.locale, 'zh-CN');
+  assert.equal(resolved.isExplicit, 'false');
+  assert.equal(resolved.cta, '试用 Birdcoder');
+});
+
+test('the Intl locale is a secondary hint when navigator yields no supported locale', () => {
+  const resolved = renderProviderWith({}, ['fr-FR'], 'fr-FR', 'ja-JP');
+  assert.equal(resolved.locale, 'ja');
+  assert.equal(resolved.isExplicit, 'false');
+});
+
+test('navigator languages still outrank the Intl locale hint', () => {
+  const resolved = renderProviderWith({}, ['es-ES'], 'es-ES', 'en-US');
+  assert.equal(resolved.locale, 'es');
   assert.equal(resolved.isExplicit, 'false');
 });
