@@ -5,7 +5,7 @@
   "runtimeTarget": "browser",
   "browserOriginMode": "cross-origin",
   "appVersion": "0.1.0",
-  "cloudApiBaseUrl": "https://api.sdkwork.com",
+  "cloudApiBaseUrl": "https://api.birdcoder.com",
   "cloudApiBaseUrls": [
     "https://api.birdcoder.com",
     "https://api.sdkwork.com",
