@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 3,
+  "kind": "agent.app",
+  "app": {
+    "key": "sdkwork-birdcoder2-portal",
+    "name": "sdkwork-birdcoder2-portal",
+    "displayName": "BirdCoder2 Portal",
+    "description": "BirdCoder2 Portal PC browser application root: one React + Vite renderer, no Rust backend, no desktop host.",
+    "officialWebsiteUrl": "https://sdkwork.com/apps/sdkwork-birdcoder2-portal",
+    "appType": "APP_REACT",
+    "identifiers": {
+      "packageName": "com.sdkwork.birdcoder2portal",
+      "bundleId": "com.sdkwork.birdcoder2portal",
+      "desktopAppId": "com.sdkwork.birdcoder2portal",
+      "containerImage": "sdkwork/birdcoder2-portal"
+    }
+  },
+  "backend": {},
+  "runtime": {
+    "family": "web",
+    "framework": "react",
+    "defaultPlatform": "WEB",
+    "defaultArchitecture": "x64",
+    "supportedDeploymentProfiles": [
+      "standalone",
+      "cloud"
+    ],
+    "defaultDeploymentProfile": "standalone"
+  },
+  "media": {
+    "icons": {
+      "primary": {
+        "id": "sdkwork-birdcoder2-portal-primary-icon",
+        "type": "ICON",
+        "purpose": "PRIMARY",
+        "path": "assets/media/icons/icon-1024.png",
+        "url": "https://cdn.sdkwork.com/apps/sdkwork-birdcoder2-portal/assets/icon-1024.png",
+        "platform": "WEB",
+        "locale": "en-US",
+        "width": 1024,
+        "height": 1024,
+        "format": "PNG",
+        "fileSizeBytes": 14776,
+        "alphaChannel": true,
+        "sortOrder": 0,
+        "enabled": true,
+        "metadata": {
+          "scaffoldIcon": true,
+          "note": "Scaffold-generated placeholder icon. Replace with designed brand media before catalog or store publication."
+        }
+      },
+      "platform": []
+    },
+    "screenshots": [],
+    "previews": [],
+    "metadata": {
+      "standard": "sdkwork-app-assets.v1",
+      "assetVersion": "0.1.0",
+      "defaultLocale": "en-US",
+      "generatedPlaceholder": true
+    }
+  },
+  "publish": {
+    "status": "DRAFT",
+    "platforms": [
+      "WEB"
+    ],
+    "installPlatforms": [
+      "WEB"
+    ],
+    "stores": []
+  },
+  "artifacts": {
+    "installConfig": {
+      "packages": []
+    }
+  },
+  "release": {
+    "currentVersion": "0.1.0",
+    "latest": {
+      "DEV": "0.1.0",
+      "STABLE": "0.1.0"
+    },
+    "notes": [
+      {
+        "version": "0.1.0",
+        "releaseChannel": "DEV",
+        "title": "BirdCoder2 Portal 0.1.0",
+        "summary": "Repository baseline: portal application manifest.",
+        "content": "Adds the application manifest and the placeholder brand icon so the repository passes the app manifest and browser workspace standards; replace the icon with designed media before publication.",
+        "highlights": [
+          "Standard application manifest",
+          "Placeholder scaffold brand icon"
+        ],
+        "packageIds": [],
+        "publishedAt": "2026-12-14T04:20:33.811Z",
+        "current": true,
+        "forceUpdate": false,
+        "minSupportedVersion": "0.1.0",
+        "metadata": {}
+      }
+    ],
+    "defaultChannel": "DEV"
+  },
+  "security": {
+    "checksumRequired": false,
+    "signatureRequired": false,
+    "sbomRequired": false
+  },
+  "devApp": {
+    "enabled": true
+  },
+  "metadata": {
+    "status": "scaffold",
+    "deploymentConfig": "etc/sdkwork.deployment.config.json",
+    "scaffold": {
+      "generator": "sdkwork-specs/oem-standardization",
+      "version": "1.0.0",
+      "generatedAt": "2026-12-14T04:20:33.811Z",
+      "architectures": [
+        "pc"
+      ],
+      "components": [],
+      "primaryArchitecture": "pc"
+    }
+  }
+}
