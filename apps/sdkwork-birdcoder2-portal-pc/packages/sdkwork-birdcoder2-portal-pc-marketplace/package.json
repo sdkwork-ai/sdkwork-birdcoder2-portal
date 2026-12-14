@@ -10,7 +10,9 @@
     "@sdkwork/birdcoder2-portal-pc-core": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-commons": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-postman": "workspace:*",
-    "lucide-react": "^0.546.0",
-    "react": "catalog:"
+    "lucide-react": "^0.546.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
   }
 }

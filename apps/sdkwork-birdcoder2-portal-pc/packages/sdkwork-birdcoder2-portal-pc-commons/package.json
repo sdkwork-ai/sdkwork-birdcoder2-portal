@@ -10,8 +10,10 @@
     "@sdkwork/appbase-pc-react": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-core": "workspace:*",
     "lucide-react": "^0.546.0",
-    "qrcode": "^1.5.4",
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "qrcode": "^1.5.4"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   }
 }
