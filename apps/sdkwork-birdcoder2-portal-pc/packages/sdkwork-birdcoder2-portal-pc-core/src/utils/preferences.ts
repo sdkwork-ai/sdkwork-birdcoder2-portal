@@ -7,6 +7,24 @@ export const LOCALE_STORAGE_KEY = 'birdcoder_locale';
 export const LOCALE_EXPLICIT_STORAGE_KEY = 'birdcoder_locale_explicit';
 export const LOCALE_EXPLICIT_MARKER = '1';
 
+export const SUPPORTED_LOCALES: readonly SupportedLocale[] = ['en', 'zh-CN', 'ja', 'es'];
+export const DEFAULT_LOCALE: SupportedLocale = 'zh-CN';
+export const FALLBACK_LOCALE: SupportedLocale = 'zh-CN';
+
+/**
+ * Runtime i18n configuration for this browser application (I18N_SPEC section 12).
+ *
+ * Chinese is the default and fallback display language. A visitor who explicitly picked another
+ * language keeps it; everyone else follows browser/OS detection, and any request the detection
+ * cannot map to a supported locale lands on `defaultLocale` (zh-CN) instead of English.
+ */
+export const LOCALE_RUNTIME_CONFIG = {
+  defaultLocale: DEFAULT_LOCALE,
+  fallbackLocale: FALLBACK_LOCALE,
+  supportedLocales: SUPPORTED_LOCALES,
+  activeLocales: SUPPORTED_LOCALES,
+} as const;
+
 export interface LocaleOption {
   code: SupportedLocale;
   nativeLabel: string;
@@ -49,7 +67,7 @@ export interface NavigatorLocaleSource {
  * Reads the browser/OS language list from a `navigator`-shaped object.
  *
  * `navigator.languages` is authoritative when it carries entries, but some WebViews expose an empty
- * array; `??` alone would then detect nothing and fall back to English, so the scalar
+ * array; `??` alone would then detect nothing and fall back to the default locale, so the scalar
  * `navigator.language` is used as the last resort.
  */
 export function resolveBrowserLocales(
@@ -59,6 +77,23 @@ export function resolveBrowserLocales(
   const languages = source.languages?.filter((entry) => Boolean(entry)) ?? [];
   if (languages.length > 0) return languages;
   return source.language ? [source.language] : [];
+}
+
+export interface LocaleEnvironmentSources {
+  navigator?: NavigatorLocaleSource | null;
+  /** `Intl.DateTimeFormat().resolvedOptions().locale` — the engine's own locale hint. */
+  intlLocale?: string | null;
+}
+
+/**
+ * Ordered locale candidates for auto-detection: the browser/OS preference list first, then the
+ * Intl/ECMA-402 locale as a secondary hint for WebViews whose `navigator.languages` is unreliable.
+ */
+export function resolveLocaleCandidates(sources: LocaleEnvironmentSources): readonly string[] {
+  const browser = resolveBrowserLocales(sources.navigator);
+  const intlLocale = sources.intlLocale?.trim();
+  if (!intlLocale || browser.includes(intlLocale)) return browser;
+  return [...browser, intlLocale];
 }
 
 export function resolveInitialLocale(
@@ -73,7 +108,7 @@ export function resolveInitialLocale(
     if (matched) return matched;
   }
 
-  return 'en';
+  return DEFAULT_LOCALE;
 }
 
 export interface StoredLocaleChoice {

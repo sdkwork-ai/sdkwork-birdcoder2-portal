@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "BirdCoder2 Portal — pure front-end PC browser application (no Rust backend, no desktop host).",
-  "packageManager": "pnpm@11.28.5",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22"
   },
@@ -49,11 +49,5 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
-  },
-  "pnpm": {
-    "overrides": {
-      "react": "19.3.1",
-      "react-dom": "19.3.1"
-    }
   }
 }

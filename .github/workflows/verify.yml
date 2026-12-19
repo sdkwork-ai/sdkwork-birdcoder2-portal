@@ -1,9 +1,10 @@
 name: Verify Application
 
-# Thin verification entrypoint. Runner setup, dependency checkout, toolchain
+# Thin verification entrypoint. Runner setup, dependency checkouts, toolchain
 # versions, and the install command come from the reusable SDKWork CI workflow
 # and `agent.workflow.json`; this file only selects the triggers and the gate
-# scripts. Never add inline setup, install, or gate commands here.
+# scripts. Never add inline setup, install, or gate commands here — declare them
+# in `agent.workflow.json` or the repository's package scripts instead.
 on:
   push:
     branches:

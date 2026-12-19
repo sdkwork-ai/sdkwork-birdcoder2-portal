@@ -1,9 +1,10 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
 import {
+  DEFAULT_LOCALE,
   LOCALE_EXPLICIT_STORAGE_KEY,
   LOCALE_STORAGE_KEY,
-  resolveBrowserLocales,
+  resolveLocaleCandidates,
   resolveStoredLocaleChoice,
   SupportedLocale,
 } from '@sdkwork/birdcoder2-portal-pc-core';
@@ -43,15 +44,27 @@ const ERROR_COPY: Record<
 };
 
 function getSafeLocale(): SupportedLocale {
-  if (typeof window === 'undefined') return 'en';
+  if (typeof window === 'undefined') return DEFAULT_LOCALE;
   try {
+    let intlLocale: string | null = null;
+    try {
+      intlLocale =
+        typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function'
+          ? Intl.DateTimeFormat().resolvedOptions().locale ?? null
+          : null;
+    } catch {
+      intlLocale = null;
+    }
     return resolveStoredLocaleChoice(
       window.localStorage.getItem(LOCALE_STORAGE_KEY),
       window.localStorage.getItem(LOCALE_EXPLICIT_STORAGE_KEY),
-      resolveBrowserLocales(typeof navigator !== 'undefined' ? navigator : undefined),
+      resolveLocaleCandidates({
+        navigator: typeof navigator !== 'undefined' ? navigator : null,
+        intlLocale,
+      }),
     ).locale;
   } catch {
-    return 'en';
+    return DEFAULT_LOCALE;
   }
 }
 
