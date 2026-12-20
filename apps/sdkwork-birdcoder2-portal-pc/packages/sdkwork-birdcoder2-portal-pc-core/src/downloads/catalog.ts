@@ -1,13 +1,20 @@
+import {
+  DOWNLOAD_BACKEND_TIMEOUT_MS,
+  loadDownloadBackendCatalog,
+  type DownloadBackendOptions,
+} from './backendCatalog';
 import { createEmptyDownloadCatalog, normalizeDownloadConfig } from './normalize';
 import type { DownloadCatalog, DownloadConfigIssue } from './types';
 
 /**
  * Single owner of the runtime download catalog.
  *
- * The catalog is a served JSON document, so it can be replaced inside a deployed `dist/` directory
- * without rebuilding the renderer. Everything below is the one place that knows how the document
- * is obtained; UI components only read the published snapshot through `getDownloadCatalog()` or
- * `useDownloadCatalog()`.
+ * The primary source is the backend-owned download configuration (application runtime settings
+ * plus the published Deployments catalog linked from the CloudRouter admin Application Center).
+ * The bundled `public/config/downloads.config.json` stays as a last-resort fallback for a
+ * deployment that has not migrated yet. Everything below is the one place that knows how the
+ * document is obtained; UI components only read the published snapshot through
+ * `getDownloadCatalog()` or `useDownloadCatalog()`.
  */
 
 export const DOWNLOAD_CONFIG_URL = '/config/downloads.config.json';
@@ -54,10 +61,15 @@ export function resetDownloadCatalog(): void {
 }
 
 export interface LoadDownloadCatalogOptions {
-  /** Defaults to `DOWNLOAD_CONFIG_URL`; overridable in tests and for embedded deployments. */
+  /** Bundled fallback document; defaults to `DOWNLOAD_CONFIG_URL`. */
   url?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /**
+   * Backend source: the application runtime settings document (`app_id` = product application
+   * key) and/or the published Deployments catalog. Tried before the bundled document.
+   */
+  backend?: DownloadBackendOptions;
 }
 
 function warnIssues(issues: readonly DownloadConfigIssue[]): void {
@@ -82,6 +94,24 @@ export function loadDownloadCatalog(options?: LoadDownloadCatalogOptions): Promi
       warnIssues([{ path: '/', message: 'no fetch implementation; download catalog stays empty' }]);
       publishDownloadCatalog(createEmptyDownloadCatalog());
       return currentCatalog;
+    }
+
+    // Backend first: the application runtime document and its linked Deployments catalog.
+    // A deployment that has not migrated (or a transient backend failure) falls through to
+    // the bundled document below, so the download surface never goes blank because of it.
+    if (options?.backend) {
+      const backendResult = await loadDownloadBackendCatalog({
+        timeoutMs: DOWNLOAD_BACKEND_TIMEOUT_MS,
+        ...options.backend,
+        fetchImpl,
+      });
+      if (backendResult) {
+        warnIssues(backendResult.issues);
+        if (backendResult.catalog.source !== 'empty') {
+          publishDownloadCatalog(backendResult.catalog, backendResult.issues);
+          return currentCatalog;
+        }
+      }
     }
 
     const controller = typeof AbortController === 'function' ? new AbortController() : null;

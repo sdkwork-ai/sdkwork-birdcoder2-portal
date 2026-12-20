@@ -3,6 +3,8 @@
   "deploymentProfile": "standalone",
   "profileId": "standalone.test",
   "runtimeTarget": "browser",
+  "applicationKey": "sdkwork-birdcoder2-portal-pc",
+  "downloadCatalogKey": "sdkwork-birdcoder2-portal-pc",
   "browserOriginMode": "same-origin",
   "appVersion": "0.1.0",
   "appApiBaseUrl": "/",

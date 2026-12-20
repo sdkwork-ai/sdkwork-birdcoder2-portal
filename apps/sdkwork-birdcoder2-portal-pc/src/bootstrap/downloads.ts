@@ -1,24 +1,47 @@
 import {
   getDownloadCatalog,
   loadDownloadCatalog,
+  type DownloadBackendOptions,
   type DownloadCatalog,
+  type RuntimeEnvironmentConfig,
 } from '@sdkwork/birdcoder2-portal-pc-core';
 
+export interface BootstrapDownloadCatalogOptions {
+  /** Test seam; production uses the platform `fetch`. */
+  fetchImpl?: typeof fetch;
+}
+
 /**
- * Loads the runtime download catalog before the renderer mounts.
+ * Loads the download catalog before the renderer mounts.
  *
- * The catalog is authored as `public/config/downloads.config.json` and copied verbatim into the
- * build output, so a published release can be corrected by editing that JSON document in place —
- * no rebuild, no bundle change. Loading it during bootstrap keeps every download trigger
- * (`header`, hero, footer, surfaces) rendering real artifact labels on first paint instead of
- * flashing the unavailable state.
+ * The catalog is owned by the backend: the application runtime document
+ * (`/app/v3/api/system/app/runtime?app_id=<product application key>`) carries the `downloads`
+ * document an operator published from the CloudRouter admin Application Center, either inline or
+ * as a `{ catalogKey }` pointer into the published Deployments catalog. The API origin comes from
+ * the selected deployment profile + OEM binding (`deployAppApiBaseUrl`), so an OEM build reads its
+ * own backend and application identity.
  *
- * Loading never rejects: a missing or malformed document publishes the empty catalog and the
- * download surfaces degrade to "unavailable" while the rest of the portal renders normally.
+ * `public/config/downloads.config.json` remains only as the last-resort bundled fallback for a
+ * deployment whose backend has not been configured yet. Loading never rejects: a missing or
+ * malformed document publishes the empty catalog and the download surfaces degrade to
+ * "unavailable" while the rest of the portal renders normally.
  */
-export async function bootstrapDownloadCatalog(): Promise<DownloadCatalog> {
+export async function bootstrapDownloadCatalog(
+  environment?: RuntimeEnvironmentConfig,
+  options?: BootstrapDownloadCatalogOptions,
+): Promise<DownloadCatalog> {
   try {
-    return await loadDownloadCatalog();
+    const backend: DownloadBackendOptions | undefined = environment
+      ? {
+          appApiBaseUrl: environment.sdkBaseUrls.deployAppApiBaseUrl,
+          applicationKey: environment.applicationKey,
+          catalogKey: environment.downloadCatalogKey,
+        }
+      : undefined;
+    return await loadDownloadCatalog({
+      ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+      ...(backend ? { backend } : {}),
+    });
   } catch (error) {
     // The loader already degrades; this guard only keeps an unexpected failure from blocking mount.
     console.warn('[downloads] catalog bootstrap failed; using the empty catalog.', error);

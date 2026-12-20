@@ -31,6 +31,9 @@ interface RuntimeEnvBridge {
   backendApiBaseUrl?: string;
   openApiBaseUrl?: string;
   sdkBaseUrl?: string;
+  deployAppApiBaseUrl?: string;
+  applicationKey?: string;
+  downloadCatalogKey?: string;
   onlineExperienceUrl?: string;
   deploymentProfile?: string;
   environment?: string;
@@ -111,6 +114,14 @@ export function resolveRuntimeEnvironment(): RuntimeEnvironmentConfig {
       }).url
     : undefined;
 
+  const configuredDeployBaseUrl = bridge.deployAppApiBaseUrl ?? bridge.appApiBaseUrl ?? bridge.sdkBaseUrl;
+  const deployApplicationBaseUrl = configuredDeployBaseUrl
+    ? resolveBaseUrlWithAlignProtocol({
+        baseUrls: configuredDeployBaseUrl,
+        mode: deploymentProfile,
+      }).url
+    : undefined;
+
   return buildRuntimeEnvironment({
     lifecycleEnvironment,
     deploymentProfile,
@@ -119,6 +130,9 @@ export function resolveRuntimeEnvironment(): RuntimeEnvironmentConfig {
     appApiBaseUrl: applicationBaseUrl,
     iamBaseUrl: applicationBaseUrl,
     marketplaceApiBaseUrl: applicationBaseUrl,
+    deployAppApiBaseUrl: deployApplicationBaseUrl,
+    applicationKey: bridge.applicationKey ?? metaEnv.VITE_SDKWORK_APPLICATION_KEY,
+    downloadCatalogKey: bridge.downloadCatalogKey ?? metaEnv.VITE_SDKWORK_DOWNLOAD_CATALOG_KEY,
   });
 }
 

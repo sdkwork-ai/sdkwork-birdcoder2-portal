@@ -40,6 +40,12 @@
     "typecheck": "pnpm --filter @sdkwork/birdcoder2-portal-pc typecheck",
     "test": "pnpm --filter @sdkwork/birdcoder2-portal-pc test",
     "lint": "pnpm typecheck",
+    "workflow:materialize-client-env": "node ../sdkwork-specs/tools/materialize-client-env.mjs --root .",
+    "check:client-env": "node ../sdkwork-specs/tools/materialize-client-env.mjs --root . --check",
+    "oem:context": "node ../sdkwork-specs/tools/oem-build-context.mjs --root .",
+    "oem:refresh-access-token": "node ../sdkwork-specs/tools/oem-access-token-refresh.mjs --root .",
+    "check:oem-binding": "node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized",
+    "check:download-backend": "node scripts/check-download-backend.mjs",
     "verify": "pnpm check && pnpm typecheck && pnpm test"
   },
   "dependencies": {

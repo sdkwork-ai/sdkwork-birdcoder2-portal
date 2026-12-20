@@ -20,6 +20,8 @@ export interface SdkBaseUrls {
   appApiBaseUrl: string;
   iamBaseUrl: string;
   marketplaceApiBaseUrl: string;
+  /** App-api edge that serves the Deploy app-api (download catalogs). */
+  deployAppApiBaseUrl: string;
 }
 
 export interface RuntimeEnvironmentConfig {
@@ -30,7 +32,20 @@ export interface RuntimeEnvironmentConfig {
   runtimeTarget: RuntimeTarget;
   sdkBaseUrls: SdkBaseUrls;
   onlineExperienceUrl: string;
+  /**
+   * Product application key (`app_id`) that names this application in the CloudRouter admin
+   * Application Center. The application runtime document is read with it.
+   */
+  applicationKey: string;
+  /**
+   * Deployments catalog key linked to this application from the Application Center. Used when
+   * the application runtime document does not carry a download pointer.
+   */
+  downloadCatalogKey: string;
 }
+
+export const DEFAULT_APPLICATION_KEY = 'sdkwork-birdcoder2-portal-pc';
+export const DEFAULT_DOWNLOAD_CATALOG_KEY = 'sdkwork-birdcoder2-portal-pc';
 
 export const RUNTIME_PROFILE_STORAGE_KEY = 'birdcoder2_portal_runtime_profile';
 
@@ -98,6 +113,7 @@ export function resolveSdkBaseUrls(
     appApiBaseUrl: origin,
     iamBaseUrl: origin,
     marketplaceApiBaseUrl: origin,
+    deployAppApiBaseUrl: origin,
   };
 }
 
@@ -118,6 +134,9 @@ export function buildRuntimeEnvironment(params?: {
   appApiBaseUrl?: string | null;
   iamBaseUrl?: string | null;
   marketplaceApiBaseUrl?: string | null;
+  deployAppApiBaseUrl?: string | null;
+  applicationKey?: string | null;
+  downloadCatalogKey?: string | null;
 }): RuntimeEnvironmentConfig {
   const lifecycleEnvironment = normalizeLifecycleEnvironment(params?.lifecycleEnvironment);
   const deploymentProfile = normalizeDeploymentProfile(params?.deploymentProfile);
@@ -134,9 +153,14 @@ export function buildRuntimeEnvironment(params?: {
       iamBaseUrl: preferNonEmpty(params?.iamBaseUrl) ?? defaults.iamBaseUrl,
       marketplaceApiBaseUrl:
         preferNonEmpty(params?.marketplaceApiBaseUrl) ?? defaults.marketplaceApiBaseUrl,
+      deployAppApiBaseUrl:
+        preferNonEmpty(params?.deployAppApiBaseUrl) ?? defaults.deployAppApiBaseUrl,
     },
     onlineExperienceUrl:
       preferNonEmpty(params?.onlineExperienceUrl) ?? 'https://chat.birdcoder.com',
+    applicationKey: preferNonEmpty(params?.applicationKey) ?? DEFAULT_APPLICATION_KEY,
+    downloadCatalogKey:
+      preferNonEmpty(params?.downloadCatalogKey) ?? DEFAULT_DOWNLOAD_CATALOG_KEY,
   };
 }
 

@@ -62,8 +62,12 @@ export interface DownloadArtifact {
 export interface DownloadCatalog {
   readonly release: DownloadReleaseInfo;
   readonly artifacts: readonly DownloadArtifact[];
-  /** `empty` means no usable configuration was loaded; consumers must degrade, never crash. */
-  readonly source: 'config' | 'empty';
+  /**
+   * `backend` is the application runtime + Deployments catalog, `config` the bundled
+   * `public/config/downloads.config.json` fallback, and `empty` means no usable configuration
+   * was loaded; consumers must degrade, never crash.
+   */
+  readonly source: 'backend' | 'config' | 'empty';
 }
 
 /** One hand-edit problem, reported instead of thrown so a typo never blanks the page. */

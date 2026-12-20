@@ -543,6 +543,9 @@ importers:
       '@sdkwork/birdcoder2-portal-pc-workbench':
         specifier: workspace:*
         version: link:packages/sdkwork-birdcoder2-portal-pc-workbench
+      '@sdkwork/iam-credential-entry':
+        specifier: workspace:*
+        version: link:../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry
       '@sdkwork/sdk-common':
         specifier: workspace:*
         version: link:../../../sdkwork-sdk-commons/sdkwork-sdk-common-typescript

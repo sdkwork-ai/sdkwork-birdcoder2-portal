@@ -4,10 +4,10 @@ import { initializeBirdcoderRuntime } from './bootstrap/runtime';
 import App from './App';
 import './index.css';
 
-initializeBirdcoderRuntime();
+const runtime = initializeBirdcoderRuntime();
 
 async function bootstrap(): Promise<void> {
-  await bootstrapDownloadCatalog();
+  await bootstrapDownloadCatalog(runtime.environment);
   const container = document.getElementById('root');
   if (!container) {
     throw new Error('root container #root is missing from index.html');

@@ -1,41 +1,117 @@
-# Download Configuration (runtime JSON)
+# Download Configuration (backend-owned)
 
 The download surface — header / hero / footer / surfaces triggers, the platform popover, and the
-download modal — is driven entirely by one served JSON document. No installer name, version, or URL
-lives in TypeScript, so a release can be published by editing that document alone.
+download modal — is driven by one catalog. Its authority is the backend, not a file in this
+repository:
 
-## 1. One authority
+1. the per-application runtime document owned by the CloudRouter admin Application Center,
+2. the published Deployments download catalog linked to that application, and
+3. only as a last resort, the bundled `public/config/downloads.config.json`.
 
-| Artifact | Path | Served at |
+The reader lives in `packages/...-core/src/downloads/`; UI components only consume the published
+snapshot through `useDownloadCatalog()` / `getDownloadCatalog()`.
+
+## 1. Backend sources
+
+Both app-api routes are **anonymous** (`security: []`): the gateway rejects a credential header on
+an anonymous route (`40001`), so the download reader never sends an access token.
+
+| Order | Source | Request | Notes |
+| --- | --- | --- | --- |
+| 1 | Application runtime `downloads` | `GET {deployAppApiBaseUrl}/app/v3/api/system/app/runtime?app_id={applicationKey}` | Per-application runtime settings; the `downloads` field is the document an operator published for this application. |
+| 2 | Linked Deployments catalog | `GET {deployAppApiBaseUrl}/app/v3/api/downloads/catalog/{catalogKey}` | Used when `downloads` is a `{ "catalogKey": "..." }` pointer. |
+| 3 | Catalog key from the runtime env | same as 2, with `downloadCatalogKey` | Fallback when the runtime document is unreachable or carries no download config. |
+| 4 | Bundled fallback | `GET /config/downloads.config.json` | `dist/`-editable legacy document; keeps an unmigrated deployment rendering. |
+
+`deployAppApiBaseUrl`, `applicationKey`, and `downloadCatalogKey` come from the selected
+deployment profile's runtime document (`etc/browser/runtime-env.<profileId>.json`). The build
+materializes that document into `public/runtime-env.json` and then `/runtime-env.js` →
+`globalThis.SDKWORK_RUNTIME_ENV`:
+
+| Field | Value | Notes |
 | --- | --- | --- |
-| Authored source | `public/config/downloads.config.json` | dev server and `dist/<profile>/<envAlias>/config/downloads.config.json` |
+| `deployAppApiBaseUrl` | `/` (standalone) or `https://api[-tier].<domain>` (cloud) | The same cloud API edge as the other SDK bases; the OEM binding's origin replaces it on an OEM build. |
+| `applicationKey` | `sdkwork-birdcoder2-portal-pc` | Sent as `app_id`; it is the CloudRouter admin Application Center application key. |
+| `downloadCatalogKey` | `sdkwork-birdcoder2-portal-pc` | Catalog linked to this application from the Application Center downloads section. |
 
-`public/` is copied verbatim into the build output, so after a successful publish the deployed file
-is the same document at the same path — editing it there needs no rebuild.
+A failed backend attempt never blanks the surface: the next source is tried, and the empty
+catalog is published only when every source failed. Normalization issues are reported through
+`console.warn` as `[downloads] <path>: <message>` and exposed by `getDownloadConfigIssues()`.
 
-## 2. Runtime flow
+## 2. Accepted `downloads` document shapes
 
-```text
-src/bootstrap/downloads.ts          bootstrap: await bootstrapDownloadCatalog() before mount
-  → core downloads/catalog.ts       fetch('/config/downloads.config.json', cache: 'no-cache')
-  → core downloads/normalize.ts     tolerant normalization → DownloadCatalog + issues
-  → core downloads/selectors.ts     pure queries (per OS, per arch, device form, coming soon)
-  → commons useDownloadCatalog()    React snapshot for the download components
+The application runtime `downloads` value (and therefore what the Application Center stores) may be
+any of:
+
+- **a pointer** — `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }`. The key is resolved through the
+  anonymous published-catalog route.
+- **a Deployments catalog document** — `{ "schemaVersion", "generatedAt", "product", "cards" }`, as
+  produced by the Deployments console. Cards/actions are mapped into the portal catalog:
+  `product.version/channel` → `release`, every action → one artifact (`id`, `platform`, `architecture`,
+  `href`, `fileName`, `sha256`). `harmonyos` maps to `harmonyos_pc` on a desktop card and
+  `harmonyos_mobile` on a mobile card; a `generic` action inside a `mini-program` card becomes the
+  `miniprogram` QR entry. Container/helm surfaces are reported and skipped.
+- **the portal document** — the legacy `release` + `artifacts` shape documented below. It is accepted
+  unchanged, with `source: 'backend'`.
+
+## 3. Operator flow (CloudRouter admin Application Center)
+
+The application must exist in Deploy, its IAM installation must be enabled, and the download
+configuration must be associated with it. All OEM work selects the domain explicitly; the catalog
+default is never a release/operator selector.
+
+```bash
+# 1. Check (and, with operator credentials, register) the application + its IAM installation.
+node ../sdkwork-specs/tools/register-applications.mjs --workspace .. \
+  --only sdkwork-birdcoder2-portal-pc --environment production --dry-run
+
+# 2. Materialize the domain-selected OEM build context + public application access token matrix.
+pnpm oem:context -- --oem-domain <domain>
+pnpm workflow:materialize-client-env -- --oem-domain <domain>
+pnpm check:client-env -- --oem-domain <domain>
+
+# 3. Optional signed runtime application credential (needs the domain-local operator profile).
+pnpm oem:refresh-access-token -- --oem-domain <domain>
+
+# 4. Verify the download association/readback from outside.
+pnpm check:download-backend -- --oem-domain <domain>
 ```
 
-| Module | Responsibility |
-| --- | --- |
-| `packages/...-core/src/downloads/types.ts` | `DownloadCatalog`, `DownloadArtifact`, `DownloadReleaseInfo` |
-| `packages/...-core/src/downloads/normalize.ts` | document → catalog, `{version}` expansion, URL derivation, issue reporting |
-| `packages/...-core/src/downloads/catalog.ts` | fetch / publish / subscribe / reset store |
-| `packages/...-core/src/downloads/selectors.ts` | platform and architecture selection |
-| `packages/...-core/src/downloads/downloadReceipt.ts` | `.sha256.txt` release receipt |
-| `packages/...-commons/src/hooks/useDownloadCatalog.ts` | the only React binding |
+Registration writes the surface's `deployApplicationId` into `etc/oem/<key>/oem.json` and its
+`deployApplicationUuid`. The public access token embeds that anchor (`app_id`/`aud`); the Vite
+credential-entry plugin refuses a token whose anchor does not match the selected OEM binding.
 
-`packages/...-core/src/utils/platformDetection.ts` keeps OS/CPU detection only; the artifact list
-is not code.
+In the CloudRouter admin:
 
-## 3. Document shape
+1. **应用中心 → 应用** — open the `sdkwork-birdcoder2-portal-pc` application record.
+2. **应用配置 → 下载** — create/select the Deployments catalog whose `catalogKey` is
+   `sdkwork-birdcoder2-portal-pc`, add its cards/installers, and keep its **关联应用** (`appId`) on
+   this application. Publish the catalog.
+3. For the application runtime document, set its `downloads` field to the pointer
+   `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }` (or publish the full catalog document there).
+   The pointer keeps the catalog in the Deployments console as the single installer authority.
+
+The public runtime document is resolved with `app_id=<applicationKey>`; if the deployed backend
+rejects that selector yet, the renderer's `downloadCatalogKey` fallback still reads the published
+catalog at the configured key.
+
+## 4. Access token and OEM configuration
+
+- Public application access token: `SDKWORK_ACCESS_TOKEN` in the selected `.env.<profile>` carrier,
+  generated by the canonical materializer. `vite.config.ts` reads the carrier directly (never the
+  merged `loadEnv` result), validates it through
+  `createSdkworkPublicApplicationAccessTokenVitePlugin`, and embeds it as a same-origin external
+  script (`/credential-entry-bootstrap-*.js`) so the renderer has `Access-Token` before login.
+  Development `serve` may use the private local bootstrap handoff instead.
+- The plugin receives the OEM surface `deployApplicationId` as `applicationId`, so a token from a
+  sibling OEM or another application fails the build.
+- OEM builds run with `--oem-domain <domain>`; the build tool rewrites every `*ApiBaseUrl` field to
+  the binding's origin, so `deployAppApiBaseUrl` points at the OEM's own CloudRouter API. The
+  `downloadCatalogKey` stays the same across OEMs because each OEM database owns its catalog row.
+- Signed runtime credentials (`appAccessTokens.create`) are a separate, private credential class and
+  are never committed; they are issued through the OEM domain's IAM by the canonical refresh tool.
+
+## 5. Bundled fallback document shape
 
 ```json
 {
@@ -60,62 +136,25 @@ is not code.
 }
 ```
 
-### `release`
+`release.version` is substituted into `{version}` tokens and, with `release.downloadBaseUrl`, derives
+the URL of an artifact without an explicit `url`. A backend-owned artifact keeps its explicit
+`href`; the portal never derives a URL for it.
 
-| Field | Notes |
-| --- | --- |
-| `version` | Rendered as `Package`/`Release` metadata and substituted into every `{version}` token. A leading `v` is stripped, so `v1.9.0` and `1.9.0` are equivalent. |
-| `channel` | Free text (`stable`, `beta`, …) printed on the receipt. Defaults to `stable`. |
-| `releasedAt` | Free text date; informational. |
-| `downloadBaseUrl` | Base for derived asset URLs. Trailing slashes are trimmed. Empty disables derivation. |
-
-### `artifacts[]`
-
-| Field | Required | Notes |
-| --- | --- | --- |
-| `id` | yes | Unique. Keys the localized copy (`DOWNLOAD_TRANSLATIONS[locale].artifactLabels`) and the component test ids. A duplicate id is reported and skipped. |
-| `os` | yes | `macos`, `windows`, `harmonyos_pc`, `harmonyos_mobile`, `linux`, `ios`, `android`, `miniprogram`. Unknown values are reported and skipped. |
-| `arch` | no | `arm64`, `x64`, `universal`. Defaults to `universal`; an unknown value is reported and replaced. |
-| `format` | no | Short label such as `.dmg`, `App Store`, `Pad HD .apk`. Falls back to the localized sublabel. |
-| `pkgName` | no | File or package name. Supports the `{version}` token. Missing → the `id` is used and a problem is reported. |
-| `sha256` | no | 64-character lowercase hex digest. A malformed value is reported but kept, so a copy edit is never silently lost. |
-| `url` | no | Explicit asset URL (absolute or root-relative). When absent, it derives to `<downloadBaseUrl>/v<version>/<pkgName>`. |
-| `deliveryType` | no | `binary`, `store`, or `qr`. Defaults to `binary`; `qr` never starts a file download. |
-| `deviceForm` | no | `phone`, `tablet`, `all`, `desktop`; drives the modal/popover device filter. |
-| `installChannel` | no | `store`, `tablet`, `direct`, `beta`, `enterprise`, `qr`. |
-| `qrUrl` | no | `http(s)://` or root-relative only; anything else is reported and dropped. A `birdcoder.dev` host is rewritten to the OEM domain at render time. |
-| `notes` | no | Free text reserved for future surfaces. |
-
-Order inside `artifacts[]` is the order the UI presents, and the first entry for a platform is that
-platform's default when nothing else matches.
-
-## 4. After a release
-
-1. Bump `release.version` and let the `{version}` tokens rename every package, **or** write literal
-   names and per-artifact `url` values when a release pipeline publishes elsewhere.
-2. Update `sha256` (and `url` when it is not the derived release path).
-3. Save. In a deployed `dist/`, edit `config/downloads.config.json` in place; locally, edit
-   `public/config/downloads.config.json` — the dev server serves it without a rebuild.
-4. Reload the page. The catalog is fetched with `cache: 'no-cache'`, so a hard refresh is not needed.
-
-Platforms that are announced but not shipped stay marked *coming soon* through the OEM configuration
-(`birdcoder_oem_config` / the OEM modal), not through this document. Removing every artifact of a
-platform leaves its tab empty; marking the platform coming soon routes visitors to the waitlist.
-
-## 5. Failure behavior
-
-- The document is normalized, never executed: an unknown `os`, a duplicate `id`, or an unsafe
-  `qrUrl` drops that entry and is reported through `console.warn` as `[downloads] <path>: <message>`.
-- If the document is unreachable or unusable, the empty catalog is published: download triggers
-  render disabled with the coming-soon tag and the rest of the portal is unaffected.
-- `getDownloadConfigIssues()` exposes the last reported problems for diagnostics and tests.
+Only the Deployments/portal shapes above are accepted. Unknown `os`, duplicate `id`, or unsafe
+`qrUrl` entries are reported and dropped. If every source is unreachable or unusable, the empty
+catalog is published: download triggers render disabled with the coming-soon tag and the rest of
+the portal is unaffected.
 
 ## 6. Verification
 
 ```bash
+pnpm --filter @sdkwork/birdcoder2-portal-pc typecheck
 pnpm --filter @sdkwork/birdcoder2-portal-pc test
+pnpm check
+pnpm build:pc:prod -- --oem-domain <domain>   # OEM build; credential-entry plugin validates the token
+pnpm check:download-backend -- --oem-domain <domain>
 ```
 
-`tests/platformDetection.test.ts` loads the real `downloads.config.json` and asserts it normalizes
-with zero issues, covers every platform, and keeps localized copy for every `id`;
-`tests/downloadConfig.test.ts` pins the normalization, URL derivation, store, and retry contracts.
+`tests/downloadBackend.test.ts` pins the origin resolver, the Deployments catalog mapping, the
+runtime settings → pointer → catalog chain, the catalog-key fallback, the bundled fallback, and the
+runtime-env application identity.

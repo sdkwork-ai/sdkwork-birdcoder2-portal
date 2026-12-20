@@ -118,6 +118,8 @@ export function RuntimeProvider({
       deploymentProfile: nextProfile,
       runtimeTarget: environment.runtimeTarget,
       onlineExperienceUrl: environment.onlineExperienceUrl,
+      applicationKey: environment.applicationKey,
+      downloadCatalogKey: environment.downloadCatalogKey,
     });
     iamRuntime.switchRuntimeProfile(nextEnv.deploymentProfile, nextEnv.lifecycleEnvironment);
     setEnvironment(nextEnv);

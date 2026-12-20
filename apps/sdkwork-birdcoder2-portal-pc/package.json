@@ -41,6 +41,7 @@
     "@sdkwork/birdcoder2-portal-pc-shell": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-tauri": "workspace:*",
     "@sdkwork/birdcoder2-portal-pc-workbench": "workspace:*",
+    "@sdkwork/iam-credential-entry": "workspace:*",
     "@sdkwork/sdk-common": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
     "lucide-react": "^0.546.0",

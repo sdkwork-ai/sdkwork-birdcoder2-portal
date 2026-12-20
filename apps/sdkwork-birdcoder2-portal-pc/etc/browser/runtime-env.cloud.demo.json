@@ -3,6 +3,8 @@
   "deploymentProfile": "cloud",
   "profileId": "cloud.demo",
   "runtimeTarget": "browser",
+  "applicationKey": "sdkwork-birdcoder2-portal-pc",
+  "downloadCatalogKey": "sdkwork-birdcoder2-portal-pc",
   "browserOriginMode": "cross-origin",
   "appVersion": "0.1.0",
   "cloudApiBaseUrl": "https://api-demo.sdkwork.com",
