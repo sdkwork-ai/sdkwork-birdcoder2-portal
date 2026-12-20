@@ -103,13 +103,27 @@ async function getJson(url) {
   return { status: response.status, ok: response.ok, body };
 }
 
+function isPortalDownloadConfig(value) {
+  if (typeof value !== 'object' || value === null) return false;
+  if (value.schemaVersion !== 1) return false;
+  if (typeof value.release !== 'object' || value.release === null) return false;
+  if (!Array.isArray(value.artifacts)) return false;
+  return value.artifacts.every(
+    (artifact) =>
+      artifact !== null
+      && typeof artifact === 'object'
+      && ['id', 'os', 'arch', 'format', 'pkgName', 'sha256', 'url']
+        .every((key) => typeof artifact[key] === 'string'),
+  );
+}
+
 function readDownloadsSummary(downloads) {
   if (typeof downloads !== 'object' || downloads === null) return undefined;
   const record = downloads;
   if (typeof record.catalogKey === 'string' && record.catalogKey.trim()) {
     return { kind: 'pointer', catalogKey: record.catalogKey.trim() };
   }
-  if (Array.isArray(record.artifacts)) {
+  if (isPortalDownloadConfig(record)) {
     return { kind: 'downloads.config.json', installers: record.artifacts.length };
   }
   return undefined;
@@ -204,14 +218,17 @@ async function main(argv) {
     if (!linked.ok) return { ok: false, error: `download catalog "${catalogKey}" is unavailable (HTTP ${linked.status})` };
     const data = linked.body?.data ?? {};
     const installers = Array.isArray(data.artifacts) ? data.artifacts.length : 0;
+    const shapeOk = isPortalDownloadConfig(data);
     return {
-      ok: installers > 0,
+      ok: shapeOk && installers > 0,
       kind: 'downloads.config.json',
       catalogKey,
       installers,
       version: data.release?.version ?? '',
       channel: data.release?.channel ?? '',
-      ...(installers > 0 ? {} : { error: `download config "${catalogKey}" exposes no artifact` }),
+      ...(shapeOk
+        ? (installers > 0 ? {} : { error: `download config "${catalogKey}" exposes no artifact` })
+        : { error: `download config "${catalogKey}" is not the downloads.config.json structure` }),
     };
   };
 
