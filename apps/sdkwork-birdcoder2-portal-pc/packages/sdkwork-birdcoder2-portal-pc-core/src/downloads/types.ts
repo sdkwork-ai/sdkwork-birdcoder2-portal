@@ -3,9 +3,11 @@ import type { CpuArchId, PlatformOsId } from '../utils/platformDetection';
 /**
  * Download-domain types.
  *
- * The artifact catalog is authored as runtime data (`public/config/downloads.config.json`) and
- * read through `loadDownloadCatalog()`, so every shape below describes *normalized* data rather
- * than the hand-editable document. `normalizeDownloadConfig()` owns the mapping between the two.
+ * The artifact catalog uses the `config/downloads.config.json` document structure. The backend
+ * serves that same structure (the application runtime `downloads` document and the published
+ * download-config endpoint); `public/config/downloads.config.json` is only the bundled fallback.
+ * `loadDownloadCatalog()` reads it, so every shape below describes *normalized* data rather than
+ * the raw document. `normalizeDownloadConfig()` owns the mapping between the two.
  */
 
 export type DeviceFormFactor = 'phone' | 'tablet' | 'all' | 'desktop';

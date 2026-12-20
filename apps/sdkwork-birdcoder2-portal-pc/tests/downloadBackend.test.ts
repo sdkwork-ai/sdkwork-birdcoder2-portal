@@ -5,7 +5,7 @@ import {
   getDownloadCatalog,
   loadDownloadBackendCatalog,
   loadDownloadCatalog,
-  normalizeDeploymentsDownloadCatalog,
+  normalizeRuntimeDownloadsDocument,
   readDownloadCatalogPointer,
   resetDownloadCatalog,
   resolveDownloadAppApiOrigin,
@@ -13,128 +13,53 @@ import {
 } from '@sdkwork/birdcoder2-portal-pc-core';
 
 /**
- * The backend-owned download catalog: the per-application runtime `downloads` document and the
- * published Deployments catalog `{ catalogKey }` pointer. The document shapes below mirror the
- * app-api contracts (`AppRuntimeSettingsResponse.downloads` / `DownloadCatalogDocument`).
+ * The backend-owned download configuration: the application runtime `downloads` document
+ * (`release` + `artifacts`, the same structure as `config/downloads.config.json`) and the
+ * linked published catalog projection at `/app/v3/api/downloads/config/{catalogKey}`.
  */
 
 const APP_API = 'https://api.birdcoder.com/app/v3/api';
 
-const DEPLOYMENTS_CATALOG = {
-  schemaVersion: '2026-05-18.sdkwork-download-catalog.v1',
-  generatedAt: '2026-12-20T00:00:00Z',
-  product: {
-    id: 'app.sdkwork.birdcoder2-portal',
-    name: 'BirdCoder2 Portal',
+const DOWNLOAD_CONFIG_DOCUMENT = {
+  schemaVersion: 1,
+  release: {
     version: '0.2.2',
     channel: 'stable',
+    releasedAt: '2026-12-20T00:00:00Z',
+    downloadBaseUrl: '',
   },
-  cards: [
+  artifacts: [
     {
-      id: 'desktop',
-      title: 'Desktop',
-      description: 'Desktop installers',
-      kind: 'desktop',
-      actions: [
-        {
-          id: 'win-x64',
-          label: 'Windows x64',
-          platform: 'windows',
-          architecture: 'x64',
-          href: 'https://cdn.example.com/BirdCoder-0.2.2-win-x64.exe',
-          fileName: 'BirdCoder-0.2.2-win-x64.exe',
-          sha256: 'AB'.repeat(32),
-        },
-        {
-          id: 'mac-arm64',
-          label: 'macOS Apple Silicon',
-          platform: 'macos',
-          architecture: 'arm64',
-          href: 'https://cdn.example.com/BirdCoder-0.2.2-mac-arm64.dmg',
-          fileName: 'BirdCoder-0.2.2-mac-arm64.dmg',
-        },
-        {
-          id: 'harmony-pc',
-          label: 'HarmonyOS PC',
-          platform: 'harmonyos',
-          architecture: 'arm64',
-          href: 'https://cdn.example.com/BirdCoder-0.2.2-harmony-pc.hap',
-          fileName: 'BirdCoder-0.2.2-harmony-pc.hap',
-        },
-      ],
+      id: 'win-x64',
+      os: 'windows',
+      arch: 'x64',
+      format: '.exe',
+      pkgName: 'BirdCoder-0.2.2-win-x64.exe',
+      sha256: 'ab'.repeat(32),
+      url: 'https://cdn.example.com/BirdCoder-0.2.2-win-x64.exe',
+      deliveryType: 'binary',
     },
     {
-      id: 'mobile',
-      title: 'Mobile',
-      description: 'Mobile installers',
-      kind: 'mobile',
-      actions: [
-        {
-          id: 'ios-appstore',
-          label: 'App Store',
-          platform: 'ios',
-          architecture: 'arm64',
-          href: 'https://apps.apple.com/app/id123456',
-          fileName: '',
-        },
-        {
-          id: 'harmony-phone',
-          label: 'HarmonyOS Phone',
-          platform: 'harmonyos',
-          architecture: 'arm64',
-          href: 'https://cdn.example.com/BirdCoder-harmony-phone.hap',
-          fileName: 'BirdCoder-harmony-phone.hap',
-        },
-      ],
+      id: 'mac-arm64',
+      os: 'macos',
+      arch: 'arm64',
+      format: '.dmg',
+      pkgName: 'BirdCoder-0.2.2-mac-arm64.dmg',
+      sha256: '',
+      url: 'https://cdn.example.com/BirdCoder-0.2.2-mac-arm64.dmg',
+      deliveryType: 'binary',
     },
     {
-      id: 'mini',
-      title: 'Mini program',
-      description: 'WeChat mini program',
-      kind: 'mini-program',
-      actions: [
-        {
-          id: 'wechat-mp',
-          label: 'WeChat',
-          platform: 'generic',
-          architecture: 'universal',
-          href: 'https://birdcoder.dev/mp/wechat',
-          fileName: 'birdcoder-wechat-miniprogram',
-        },
-      ],
-    },
-    {
-      id: 'container',
-      title: 'Container',
-      description: 'Not a portal surface',
-      kind: 'container',
-      actions: [
-        {
-          id: 'docker-amd64',
-          label: 'Docker x64',
-          platform: 'docker',
-          architecture: 'x64',
-          href: 'https://registry.example.com/birdcoder:latest',
-          fileName: 'birdcoder-docker.tar',
-        },
-      ],
-    },
-    {
-      id: 'hidden-card',
-      title: 'Hidden',
-      description: 'Hidden by the operator',
-      kind: 'desktop',
-      hidden: true,
-      actions: [
-        {
-          id: 'hidden-action',
-          label: 'Hidden',
-          platform: 'linux',
-          architecture: 'x64',
-          href: 'https://cdn.example.com/hidden.AppImage',
-          fileName: 'hidden.AppImage',
-        },
-      ],
+      id: 'wechat-mp',
+      os: 'miniprogram',
+      arch: 'universal',
+      format: '',
+      pkgName: 'wechat-mp',
+      sha256: '',
+      url: 'https://birdcoder.dev/mp/wechat',
+      deliveryType: 'qr',
+      installChannel: 'qr',
+      qrUrl: 'https://birdcoder.dev/mp/wechat',
     },
   ],
 };
@@ -179,59 +104,23 @@ test('the app-api origin normalizes an origin, the shared prefix, and the standa
   assert.equal(readDownloadCatalogPointer(null), undefined);
 });
 
-test('a Deployments catalog document maps to the portal catalog and drops non-portal surfaces', () => {
-  const { catalog, issues } = normalizeDeploymentsDownloadCatalog(DEPLOYMENTS_CATALOG);
+test('only the downloads.config.json document shape (or a catalog pointer) is accepted', () => {
+  const inline = normalizeRuntimeDownloadsDocument(DOWNLOAD_CONFIG_DOCUMENT);
+  assert.equal(inline.result?.catalog.source, 'backend');
+  assert.equal(inline.result?.catalog.artifacts.length, 3);
 
-  assert.equal(catalog.source, 'backend');
-  assert.equal(catalog.release.version, '0.2.2');
-  assert.equal(catalog.release.channel, 'stable');
-  assert.equal(catalog.release.releasedAt, '2026-12-20T00:00:00Z');
-  assert.equal(catalog.release.downloadBaseUrl, '');
+  assert.equal(normalizeRuntimeDownloadsDocument({ catalogKey: 'linked' }).pointer, 'linked');
 
-  const byId = new Map(catalog.artifacts.map((artifact) => [artifact.id, artifact]));
-  const win = byId.get('win-x64');
-  assert.ok(win);
-  assert.equal(win.os, 'windows');
-  assert.equal(win.arch, 'x64');
-  assert.equal(win.format, '.exe');
-  assert.equal(win.pkgName, 'BirdCoder-0.2.2-win-x64.exe');
-  assert.equal(win.url, 'https://cdn.example.com/BirdCoder-0.2.2-win-x64.exe');
-  assert.equal(win.sha256, 'ab'.repeat(32));
-  assert.equal(win.deliveryType, 'binary');
-
-  const mac = byId.get('mac-arm64');
-  assert.equal(mac?.os, 'macos');
-  assert.equal(mac?.format, '.dmg');
-  assert.equal(mac?.sha256, '');
-
-  assert.equal(byId.get('harmony-pc')?.os, 'harmonyos_pc');
-  assert.equal(byId.get('harmony-phone')?.os, 'harmonyos_mobile');
-  assert.equal(byId.get('ios-appstore')?.os, 'ios');
-  assert.equal(byId.get('ios-appstore')?.pkgName, 'ios-appstore');
-
-  const mini = byId.get('wechat-mp');
-  assert.equal(mini?.os, 'miniprogram');
-  assert.equal(mini?.deliveryType, 'qr');
-  assert.equal(mini?.installChannel, 'qr');
-  assert.equal(mini?.qrUrl, 'https://birdcoder.dev/mp/wechat');
-
-  assert.equal(byId.has('docker-amd64'), false);
-  assert.equal(byId.has('hidden-action'), false);
-  assert.ok(
-    issues.some((issue) => issue.path === 'cards[3].actions[0].platform'),
-    'the container action is reported as not a portal platform',
-  );
+  // The old Deployments catalog structure is no longer a second portal document format.
+  const legacy = normalizeRuntimeDownloadsDocument({
+    product: { id: 'app.demo', name: 'Demo', version: '1.0.0' },
+    cards: [],
+  });
+  assert.deepEqual(legacy, {});
+  assert.deepEqual(normalizeRuntimeDownloadsDocument('nope'), {});
 });
 
-test('a Deployments catalog without usable artifacts normalizes to the empty catalog', () => {
-  for (const document of [null, 'nope', [], {}, { product: {}, cards: [] }]) {
-    const { catalog } = normalizeDeploymentsDownloadCatalog(document);
-    assert.equal(catalog.source, 'empty');
-    assert.deepEqual(catalog.artifacts, []);
-  }
-});
-
-test('the application runtime pointer resolves the linked Deployments catalog (anonymous)', async () => {
+test('the application runtime pointer resolves the linked portal download config (anonymous)', async () => {
   const { calls, fetchImpl } = fetchRecorder((url) => {
     if (url.includes('/system/app/runtime')) {
       return jsonResponse({
@@ -239,8 +128,8 @@ test('the application runtime pointer resolves the linked Deployments catalog (a
         data: { downloads: { catalogKey: 'birdcoder-portal' } },
       });
     }
-    if (url.endsWith('/downloads/catalog/birdcoder-portal')) {
-      return jsonResponse({ code: 0, data: DEPLOYMENTS_CATALOG });
+    if (url.endsWith('/downloads/config/birdcoder-portal')) {
+      return jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT });
     }
     return jsonResponse({}, 404);
   });
@@ -254,11 +143,21 @@ test('the application runtime pointer resolves the linked Deployments catalog (a
 
   assert.ok(result);
   assert.equal(result.catalog.source, 'backend');
-  assert.equal(result.catalog.artifacts.length, 6);
+  assert.equal(result.catalog.release.version, '0.2.2');
+  assert.equal(result.catalog.release.releasedAt, '2026-12-20T00:00:00Z');
+  assert.equal(result.catalog.artifacts.length, 3);
+  const win = result.catalog.artifacts.find((item) => item.id === 'win-x64');
+  assert.equal(win?.pkgName, 'BirdCoder-0.2.2-win-x64.exe');
+  assert.equal(win?.url, 'https://cdn.example.com/BirdCoder-0.2.2-win-x64.exe');
+  assert.equal(win?.sha256, 'ab'.repeat(32));
+  assert.equal(win?.deliveryType, 'binary');
+  const mini = result.catalog.artifacts.find((item) => item.id === 'wechat-mp');
+  assert.equal(mini?.deliveryType, 'qr');
+  assert.equal(mini?.qrUrl, 'https://birdcoder.dev/mp/wechat');
 
   assert.equal(calls.length, 2);
   assert.equal(calls[0]?.url, `${APP_API}/system/app/runtime?app_id=sdkwork-birdcoder2-portal-pc`);
-  assert.equal(calls[1]?.url, `${APP_API}/downloads/catalog/birdcoder-portal`);
+  assert.equal(calls[1]?.url, `${APP_API}/downloads/config/birdcoder-portal`);
   for (const call of calls) {
     assert.equal(
       Object.keys(call.headers).some((name) => name.toLowerCase() === 'access-token'),
@@ -268,43 +167,10 @@ test('the application runtime pointer resolves the linked Deployments catalog (a
   }
 });
 
-test('an inline portal document on the application runtime is published as backend source', async () => {
-  const inline = {
-    schemaVersion: 1,
-    release: { version: '3.4.0', channel: 'beta', releasedAt: '2026-12-01', downloadBaseUrl: '' },
-    artifacts: [
-      {
-        id: 'linux-x64-deb',
-        os: 'linux',
-        arch: 'x64',
-        format: '.deb',
-        pkgName: 'BirdCoder-3.4.0.deb',
-        url: 'https://cdn.example.com/BirdCoder-3.4.0.deb',
-      },
-    ],
-  };
+test('an inline downloads.config.json document on the application runtime is published as backend source', async () => {
   const { fetchImpl, calls } = fetchRecorder((url) => {
     assert.match(url, /\/system\/app\/runtime\?app_id=/);
-    return jsonResponse({ code: 0, data: { downloads: inline } });
-  });
-
-  const result = await loadDownloadBackendCatalog({
-    appApiBaseUrl: APP_API,
-    applicationKey: 'sdkwork-birdcoder2-portal-pc',
-    fetchImpl,
-  });
-
-  assert.equal(result?.catalog.source, 'backend');
-  assert.equal(result?.catalog.release.version, '3.4.0');
-  assert.equal(result?.catalog.release.channel, 'beta');
-  assert.equal(result?.catalog.artifacts[0]?.id, 'linux-x64-deb');
-  assert.equal(calls.length, 1);
-});
-
-test('an inline Deployments catalog on the application runtime is mapped too', async () => {
-  const { fetchImpl, calls } = fetchRecorder((url) => {
-    assert.match(url, /\/system\/app\/runtime\?app_id=/);
-    return jsonResponse({ code: 0, data: { downloads: DEPLOYMENTS_CATALOG } });
+    return jsonResponse({ code: 0, data: { downloads: DOWNLOAD_CONFIG_DOCUMENT } });
   });
 
   const result = await loadDownloadBackendCatalog({
@@ -315,15 +181,15 @@ test('an inline Deployments catalog on the application runtime is mapped too', a
 
   assert.equal(result?.catalog.source, 'backend');
   assert.equal(result?.catalog.release.version, '0.2.2');
-  assert.equal(result?.catalog.artifacts.length, 6);
+  assert.equal(result?.catalog.artifacts.length, 3);
   assert.equal(calls.length, 1);
 });
 
 test('the configured catalog key is the fallback when the runtime settings are unavailable', async () => {
   const { fetchImpl, calls } = fetchRecorder((url) => {
     if (url.includes('/system/app/runtime')) return jsonResponse({}, 400);
-    if (url.endsWith('/downloads/catalog/sdkwork-birdcoder2-portal-pc')) {
-      return jsonResponse({ code: 0, data: DEPLOYMENTS_CATALOG });
+    if (url.endsWith('/downloads/config/sdkwork-birdcoder2-portal-pc')) {
+      return jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT });
     }
     return jsonResponse({}, 404);
   });
@@ -336,9 +202,9 @@ test('the configured catalog key is the fallback when the runtime settings are u
   });
 
   assert.equal(result?.catalog.source, 'backend');
-  assert.equal(result?.catalog.artifacts.length, 6);
+  assert.equal(result?.catalog.artifacts.length, 3);
   assert.equal(calls.length, 2);
-  assert.equal(calls[1]?.url, `${APP_API}/downloads/catalog/sdkwork-birdcoder2-portal-pc`);
+  assert.equal(calls[1]?.url, `${APP_API}/downloads/config/sdkwork-birdcoder2-portal-pc`);
 });
 
 test('no backend base URL means the backend loader is not engaged', async () => {
@@ -346,10 +212,10 @@ test('no backend base URL means the backend loader is not engaged', async () => 
   assert.equal(await loadDownloadBackendCatalog({ appApiBaseUrl: '   ' }), undefined);
 });
 
-test('loadDownloadCatalog prefers the backend catalog and never fetches the bundled fallback', async () => {
+test('loadDownloadCatalog prefers the backend config and never fetches the bundled fallback', async () => {
   const { fetchImpl, calls } = fetchRecorder((url) => {
-    if (url.endsWith('/downloads/catalog/sdkwork-birdcoder2-portal-pc')) {
-      return jsonResponse({ code: 0, data: DEPLOYMENTS_CATALOG });
+    if (url.endsWith('/downloads/config/sdkwork-birdcoder2-portal-pc')) {
+      return jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT });
     }
     if (url.includes('/system/app/runtime')) {
       return jsonResponse({ code: 0, data: { downloads: {} } });

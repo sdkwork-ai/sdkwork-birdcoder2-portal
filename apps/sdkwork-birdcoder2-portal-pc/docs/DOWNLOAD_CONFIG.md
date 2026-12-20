@@ -5,7 +5,7 @@ download modal — is driven by one catalog. Its authority is the backend, not a
 repository:
 
 1. the per-application runtime document owned by the CloudRouter admin Application Center,
-2. the published Deployments download catalog linked to that application, and
+2. the published download configuration of the Deployments catalog linked to that application, and
 3. only as a last resort, the bundled `public/config/downloads.config.json`.
 
 The reader lives in `packages/...-core/src/downloads/`; UI components only consume the published
@@ -19,7 +19,7 @@ an anonymous route (`40001`), so the download reader never sends an access token
 | Order | Source | Request | Notes |
 | --- | --- | --- | --- |
 | 1 | Application runtime `downloads` | `GET {deployAppApiBaseUrl}/app/v3/api/system/app/runtime?app_id={applicationKey}` | Per-application runtime settings; the `downloads` field is the document an operator published for this application. |
-| 2 | Linked Deployments catalog | `GET {deployAppApiBaseUrl}/app/v3/api/downloads/catalog/{catalogKey}` | Used when `downloads` is a `{ "catalogKey": "..." }` pointer. |
+| 2 | Linked published download config | `GET {deployAppApiBaseUrl}/app/v3/api/downloads/config/{catalogKey}` | Used when `downloads` is a `{ "catalogKey": "..." }` pointer. The Deployments app-api projects the published catalog into the `downloads.config.json` structure. |
 | 3 | Catalog key from the runtime env | same as 2, with `downloadCatalogKey` | Fallback when the runtime document is unreachable or carries no download config. |
 | 4 | Bundled fallback | `GET /config/downloads.config.json` | `dist/`-editable legacy document; keeps an unmigrated deployment rendering. |
 
@@ -38,21 +38,30 @@ A failed backend attempt never blanks the surface: the next source is tried, and
 catalog is published only when every source failed. Normalization issues are reported through
 `console.warn` as `[downloads] <path>: <message>` and exposed by `getDownloadConfigIssues()`.
 
-## 2. Accepted `downloads` document shapes
+## 2. One document structure: `downloads.config.json`
 
-The application runtime `downloads` value (and therefore what the Application Center stores) may be
-any of:
+Both backend routes return the **same structure as `config/downloads.config.json`** — the portal's
+existing `DownloadConfigDocument` (`schemaVersion: 1`, `release`, `artifacts[]`). The portal no
+longer maps a second, Deployments-shaped document in the browser; it hands every backend response
+to the single `normalizeDownloadConfig()` implementation (the same one that normalizes the
+bundled fallback).
 
-- **a pointer** — `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }`. The key is resolved through the
-  anonymous published-catalog route.
-- **a Deployments catalog document** — `{ "schemaVersion", "generatedAt", "product", "cards" }`, as
-  produced by the Deployments console. Cards/actions are mapped into the portal catalog:
-  `product.version/channel` → `release`, every action → one artifact (`id`, `platform`, `architecture`,
-  `href`, `fileName`, `sha256`). `harmonyos` maps to `harmonyos_pc` on a desktop card and
-  `harmonyos_mobile` on a mobile card; a `generic` action inside a `mini-program` card becomes the
-  `miniprogram` QR entry. Container/helm surfaces are reported and skipped.
-- **the portal document** — the legacy `release` + `artifacts` shape documented below. It is accepted
-  unchanged, with `source: 'backend'`.
+The application runtime `downloads` value (and therefore what the Application Center stores) is
+either:
+
+- **a pointer** — `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }`. The key resolves through
+  `GET /app/v3/api/downloads/config/{catalogKey}`, which returns the portal document structure.
+- **the portal document** — `{ "schemaVersion": 1, "release": { ... }, "artifacts": [ ... ] }`,
+  documented below. It is accepted unchanged, with `source: 'backend'`.
+
+The Deployments app-api owns the catalog → portal document projection
+(`GET /app/v3/api/downloads/config/{catalogKey}`, operation `downloadConfig.public.retrieve`):
+`product.version/channel` → `release`, every card action → one artifact (`id`, `os`, `arch`,
+`format`, `pkgName`, `sha256`, `url`, `deliveryType`). `harmonyos` maps to `harmonyos_pc` on a
+desktop card and `harmonyos_mobile` on a mobile card; a `generic` action inside a `mini-program`
+card becomes the `miniprogram` QR entry (`deliveryType: "qr"`, `installChannel: "qr"`, `qrUrl`).
+Container/helm surfaces and disabled installers are omitted. The Deployments catalog remains the
+single installer authority.
 
 ## 3. Operator flow (CloudRouter admin Application Center)
 
@@ -88,12 +97,13 @@ In the CloudRouter admin:
    `sdkwork-birdcoder2-portal-pc`, add its cards/installers, and keep its **关联应用** (`appId`) on
    this application. Publish the catalog.
 3. For the application runtime document, set its `downloads` field to the pointer
-   `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }` (or publish the full catalog document there).
-   The pointer keeps the catalog in the Deployments console as the single installer authority.
+   `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }` (or publish a `downloads.config.json`
+   document there). The pointer keeps the catalog in the Deployments console as the single
+   installer authority; both paths hand the portal the `release` + `artifacts` structure.
 
 The public runtime document is resolved with `app_id=<applicationKey>`; if the deployed backend
 rejects that selector yet, the renderer's `downloadCatalogKey` fallback still reads the published
-catalog at the configured key.
+download configuration at the configured key.
 
 ## 4. Access token and OEM configuration
 

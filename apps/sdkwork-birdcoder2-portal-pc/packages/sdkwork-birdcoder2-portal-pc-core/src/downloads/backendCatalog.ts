@@ -1,30 +1,20 @@
-import type { PlatformOsId } from '../utils/platformDetection';
-import { DEFAULT_DOWNLOAD_RELEASE, createEmptyDownloadCatalog, normalizeDownloadConfig } from './normalize';
-import type {
-  DownloadArtifact,
-  DownloadCatalog,
-  DownloadConfigIssue,
-  DownloadConfigResult,
-  DownloadDeliveryType,
-  DownloadReleaseInfo,
-} from './types';
+import { createEmptyDownloadCatalog, normalizeDownloadConfig } from './normalize';
+import type { DownloadCatalog, DownloadConfigIssue, DownloadConfigResult } from './types';
 
 /**
- * Backend-owned download catalog.
+ * Backend-owned download configuration.
  *
- * The download surface no longer depends on a hand-edited document checked into `public/`.
- * Two app-api surfaces can supply it, both anonymous:
+ * The backend returns exactly the portal's `config/downloads.config.json` structure
+ * (`schemaVersion: 1`, `release`, `artifacts`). Two anonymous app-api surfaces can supply it:
  *
  * 1. The per-application runtime document
  *    `GET {appApiBase}/app/v3/api/system/app/runtime?app_id=<application-key>`.
- *    Its `downloads` field is the operator-authored download configuration
- *    (`sdkwork-cloudrouter` admin → 应用中心 → 应用 → 运行时配置/下载). It is one of:
- *    - the portal document (`release` + `artifacts`),
- *    - a Deployments catalog document (`product` + `cards`), or
- *    - a pointer `{ "catalogKey": "..." }` to a published Deployments catalog.
- * 2. The published Deployments catalog
- *    `GET {appApiBase}/app/v3/api/downloads/catalog/{catalogKey}` — the catalog an operator
- *    links to the application from the CloudRouter admin Application Center downloads section.
+ *    Its `downloads` field is either the configuration document itself or a
+ *    `{ "catalogKey": "..." }` pointer to a published Deployments catalog.
+ * 2. The published download configuration for a linked catalog
+ *    `GET {appApiBase}/app/v3/api/downloads/config/{catalogKey}` — the Deployments app-api
+ *    projects the catalog into the same `release` + `artifacts` structure, so the portal has
+ *    one document shape and one normalizer (`normalizeDownloadConfig`).
  *
  * Both surfaces are anonymous (`security: []`): the gateway rejects credential headers on an
  * anonymous route, so this module never attaches the application access token. The public
@@ -34,7 +24,7 @@ import type {
 
 export const DOWNLOAD_APP_API_PREFIX = '/app/v3/api';
 export const DOWNLOAD_APP_RUNTIME_PATH = '/system/app/runtime';
-export const DOWNLOAD_CATALOG_PATH = '/downloads/catalog/';
+export const DOWNLOAD_CONFIG_PATH = '/downloads/config/';
 export const DOWNLOAD_BACKEND_TIMEOUT_MS = 5000;
 
 export interface DownloadBackendOptions {
@@ -82,159 +72,6 @@ export function readDownloadCatalogPointer(value: unknown): string | undefined {
   return key || undefined;
 }
 
-function isMiniProgramCard(kind: string): boolean {
-  return /^mini[-_ ]?program$/iu.test(kind);
-}
-
-function formatFromFileName(fileName: string): string {
-  const match = /(\.[A-Za-z0-9]+)$/u.exec(fileName.trim());
-  return match ? match[1].slice(0, 16) : '';
-}
-
-function asArchitecture(value: unknown): DownloadArtifact['arch'] {
-  const raw = asTrimmedString(value);
-  return raw === 'arm64' || raw === 'x64' || raw === 'universal' ? raw : 'universal';
-}
-
-/**
- * Converts a published Deployments catalog document (`product` + `cards`) into the portal
- * catalog (`release` + `artifacts`).
- *
- * Only platforms the portal can present survive: container surfaces and unknown platform ids
- * are reported and skipped. A mini-program card's `generic` action becomes the portal's
- * `miniprogram` QR entry. Every installer keeps the exact backend `href` — the portal never
- * derives a download URL for a backend-owned artifact.
- */
-export function normalizeDeploymentsDownloadCatalog(document: unknown): DownloadConfigResult {
-  const issues: DownloadConfigIssue[] = [];
-  if (!isRecord(document)) {
-    issues.push({ path: '/', message: 'download catalog must be a JSON object' });
-    return { catalog: createEmptyDownloadCatalog(), issues };
-  }
-
-  const product = isRecord(document.product) ? document.product : null;
-  if (!product) {
-    issues.push({ path: 'product', message: 'missing; no download artifact is available' });
-  }
-
-  const release: DownloadReleaseInfo = {
-    version:
-      asTrimmedString(product?.version).replace(/^v/iu, '') || DEFAULT_DOWNLOAD_RELEASE.version,
-    channel: asTrimmedString(product?.channel) || DEFAULT_DOWNLOAD_RELEASE.channel,
-    releasedAt: asTrimmedString(document.generatedAt),
-    downloadBaseUrl: '',
-  };
-
-  const artifacts: DownloadArtifact[] = [];
-  const seenIds = new Set<string>();
-  const rawCards = Array.isArray(document.cards) ? document.cards : [];
-  if (!Array.isArray(document.cards)) {
-    issues.push({ path: 'cards', message: 'must be an array; no download artifact is available' });
-  }
-
-  rawCards.forEach((rawCard, cardIndex) => {
-    if (!isRecord(rawCard)) {
-      issues.push({
-        path: `cards[${cardIndex}]`,
-        message: 'must be an object; card skipped',
-      });
-      return;
-    }
-    if (rawCard.hidden === true) return;
-
-    const kind = asTrimmedString(rawCard.kind);
-    const actions = Array.isArray(rawCard.actions) ? rawCard.actions : [];
-    actions.forEach((rawAction, actionIndex) => {
-      const path = `cards[${cardIndex}].actions[${actionIndex}]`;
-      if (!isRecord(rawAction)) {
-        issues.push({ path, message: 'must be an object; entry skipped' });
-        return;
-      }
-
-      const id = asTrimmedString(rawAction.id);
-      if (!id) {
-        issues.push({ path: `${path}.id`, message: 'missing; entry skipped' });
-        return;
-      }
-      if (seenIds.has(id)) {
-        issues.push({
-          path: `${path}.id`,
-          message: `duplicate id "${id}"; entry skipped (ids key the UI copy)`,
-        });
-        return;
-      }
-
-      const platform = asTrimmedString(rawAction.platform).toLowerCase();
-      let os: PlatformOsId | null = null;
-      switch (platform) {
-        case 'windows':
-          os = 'windows';
-          break;
-        case 'macos':
-          os = 'macos';
-          break;
-        case 'linux':
-          os = 'linux';
-          break;
-        case 'android':
-          os = 'android';
-          break;
-        case 'ios':
-          os = 'ios';
-          break;
-        case 'harmonyos':
-          os = kind === 'mobile' ? 'harmonyos_mobile' : 'harmonyos_pc';
-          break;
-        case 'generic':
-        case '':
-          os = isMiniProgramCard(kind) ? 'miniprogram' : null;
-          break;
-        default:
-          os = null;
-          break;
-      }
-      if (!os) {
-        issues.push({
-          path: `${path}.platform`,
-          message: `"${platform || 'unknown'}" is not a portal download platform; entry skipped`,
-        });
-        return;
-      }
-
-      const fileName = asTrimmedString(rawAction.fileName);
-      const href = asTrimmedString(rawAction.href);
-      const deliveryType: DownloadDeliveryType = os === 'miniprogram' ? 'qr' : 'binary';
-      const sha256 = asTrimmedString(rawAction.sha256).toLowerCase();
-
-      artifacts.push({
-        id,
-        os,
-        arch: asArchitecture(rawAction.architecture),
-        format: formatFromFileName(fileName),
-        pkgName: fileName || id,
-        sha256,
-        url: href,
-        deliveryType,
-        ...(os === 'miniprogram' && href ? { qrUrl: href } : {}),
-        ...(os === 'miniprogram' ? { installChannel: 'qr' as const } : {}),
-        ...(asTrimmedString(rawAction.label)
-          ? { notes: asTrimmedString(rawAction.label) }
-          : {}),
-      });
-      seenIds.add(id);
-    });
-  });
-
-  return {
-    catalog: {
-      release,
-      artifacts,
-      source: artifacts.length > 0 ? 'backend' : 'empty',
-    },
-    issues,
-  };
-}
-
 function markBackendSource(result: DownloadConfigResult): DownloadConfigResult {
   if (result.catalog.source === 'empty') return result;
   return {
@@ -246,9 +83,8 @@ function markBackendSource(result: DownloadConfigResult): DownloadConfigResult {
 /**
  * Normalizes the `downloads` document stored on the application runtime settings.
  *
- * Three document shapes are accepted: a pointer to a published Deployments catalog, a
- * Deployments catalog document itself, or the portal's own `release` + `artifacts` document
- * (the shape a previous deployment kept in `public/config/downloads.config.json`).
+ * Only two shapes exist: a pointer to a linked published catalog, or the portal download
+ * configuration document (`release` + `artifacts`) shared with `config/downloads.config.json`.
  */
 export function normalizeRuntimeDownloadsDocument(
   document: unknown,
@@ -259,9 +95,6 @@ export function normalizeRuntimeDownloadsDocument(
   if (!isRecord(document)) return {};
   if (Array.isArray(document.artifacts) || isRecord(document.release)) {
     return { result: markBackendSource(normalizeDownloadConfig(document)) };
-  }
-  if (isRecord(document.product) || Array.isArray(document.cards)) {
-    return { result: normalizeDeploymentsDownloadCatalog(document) };
   }
   return {};
 }
@@ -318,8 +151,13 @@ export async function fetchApplicationRuntimeDownloads(
   return isRecord(data) ? data.downloads : undefined;
 }
 
-/** Fetches one published Deployments catalog document. */
-export async function fetchPublishedDownloadCatalog(
+/**
+ * Fetches the portal-shaped download configuration of one published catalog.
+ *
+ * The response is the same `downloads.config.json` structure the portal normalizes locally
+ * (`release` + `artifacts`); the backend owns the mapping from the Deployments catalog model.
+ */
+export async function fetchPublishedDownloadConfig(
   options: DownloadBackendOptions & { catalogKey: string },
 ): Promise<unknown> {
   const catalogKey = asTrimmedString(options.catalogKey);
@@ -330,19 +168,19 @@ export async function fetchPublishedDownloadCatalog(
   const origin = resolveDownloadAppApiOrigin(String(options.appApiBaseUrl ?? ''));
   const payload = await fetchJson(
     fetchImpl,
-    `${origin}${DOWNLOAD_APP_API_PREFIX}${DOWNLOAD_CATALOG_PATH}${encodeURIComponent(catalogKey)}`,
+    `${origin}${DOWNLOAD_APP_API_PREFIX}${DOWNLOAD_CONFIG_PATH}${encodeURIComponent(catalogKey)}`,
     options.timeoutMs ?? DOWNLOAD_BACKEND_TIMEOUT_MS,
   );
   return readEnvelopeData(payload);
 }
 
 /**
- * Loads the backend-owned download catalog.
+ * Loads the backend-owned download configuration.
  *
- * Order: application runtime `downloads` (pointer, inline portal document, or inline Deployments
- * catalog), then the configured catalog key when the runtime document is unavailable or has no
- * download configuration. Returns an empty catalog with issues when nothing usable was found so
- * the caller can fall back to the bundled document.
+ * Order: application runtime `downloads` (pointer or inline portal document), then the
+ * configured catalog key when the runtime document is unavailable or has no download
+ * configuration. Returns an empty catalog with issues when nothing usable was found so the
+ * caller can fall back to the bundled document.
  */
 export async function loadDownloadBackendCatalog(
   options: DownloadBackendOptions,
@@ -363,12 +201,12 @@ export async function loadDownloadBackendCatalog(
     if (runtimeDownloads !== undefined) {
       const normalized = normalizeRuntimeDownloadsDocument(runtimeDownloads);
       if (normalized.pointer) {
-        const document = await fetchPublishedDownloadCatalog({
+        const document = await fetchPublishedDownloadConfig({
           ...options,
           catalogKey: normalized.pointer,
           fetchImpl,
         });
-        const result = normalizeDeploymentsDownloadCatalog(document);
+        const result = markBackendSource(normalizeDownloadConfig(document));
         if (result.catalog.source !== 'empty') return result;
         issues.push({
           path: 'downloads',
@@ -384,7 +222,7 @@ export async function loadDownloadBackendCatalog(
       } else if (isRecord(runtimeDownloads) && Object.keys(runtimeDownloads).length > 0) {
         issues.push({
           path: 'downloads',
-          message: 'application runtime downloads document has no recognized shape',
+          message: 'application runtime downloads document is not a downloads.config.json document',
         });
       }
     }
@@ -400,8 +238,8 @@ export async function loadDownloadBackendCatalog(
   const catalogKey = asTrimmedString(options.catalogKey);
   if (catalogKey) {
     try {
-      const document = await fetchPublishedDownloadCatalog({ ...options, catalogKey, fetchImpl });
-      const result = normalizeDeploymentsDownloadCatalog(document);
+      const document = await fetchPublishedDownloadConfig({ ...options, catalogKey, fetchImpl });
+      const result = markBackendSource(normalizeDownloadConfig(document));
       if (result.catalog.source !== 'empty') return result;
       issues.push({
         path: 'downloads',

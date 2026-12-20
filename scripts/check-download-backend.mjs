@@ -109,14 +109,7 @@ function readDownloadsSummary(downloads) {
     return { kind: 'pointer', catalogKey: record.catalogKey.trim() };
   }
   if (Array.isArray(record.artifacts)) {
-    return { kind: 'portal-document', installers: record.artifacts.length };
-  }
-  if (Array.isArray(record.cards)) {
-    let installers = 0;
-    for (const card of record.cards) {
-      if (card && typeof card === 'object' && Array.isArray(card.actions)) installers += card.actions.length;
-    }
-    return { kind: 'deployments-document', installers };
+    return { kind: 'downloads.config.json', installers: record.artifacts.length };
   }
   return undefined;
 }
@@ -205,24 +198,19 @@ async function main(argv) {
 
   const runtimeProblems = [];
   const inspectCatalog = async (catalogKey) => {
-    const catalogUrl = `${apiBase}${APP_API_PREFIX}/downloads/catalog/${encodeURIComponent(catalogKey)}`;
+    const catalogUrl = `${apiBase}${APP_API_PREFIX}/downloads/config/${encodeURIComponent(catalogKey)}`;
     const linked = await getJson(catalogUrl);
     if (!linked.ok) return { ok: false, error: `download catalog "${catalogKey}" is unavailable (HTTP ${linked.status})` };
     const data = linked.body?.data ?? {};
-    let installers = 0;
-    if (Array.isArray(data.cards)) {
-      for (const card of data.cards) {
-        if (card && typeof card === 'object' && Array.isArray(card.actions)) installers += card.actions.length;
-      }
-    }
+    const installers = Array.isArray(data.artifacts) ? data.artifacts.length : 0;
     return {
       ok: installers > 0,
-      kind: 'deployments-catalog',
+      kind: 'downloads.config.json',
       catalogKey,
       installers,
-      product: data.product?.name ?? '',
-      version: data.product?.version ?? '',
-      ...(installers > 0 ? {} : { error: `download catalog "${catalogKey}" exposes no installer action` }),
+      version: data.release?.version ?? '',
+      channel: data.release?.channel ?? '',
+      ...(installers > 0 ? {} : { error: `download config "${catalogKey}" exposes no artifact` }),
     };
   };
 

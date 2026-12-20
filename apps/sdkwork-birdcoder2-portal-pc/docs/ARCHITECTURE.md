@@ -65,7 +65,7 @@ exemption and add `contracts.sdkDependencies`.
 | Standalone base URLs | same-origin `/` |
 | Cloud base URLs | `https://api<lifecycleSuffix>.sdkwork.com` (registered platform gateway edge) |
 | Runtime document | `etc/browser/*.json` → (build) `public/runtime-env.json` → `runtime-env.js` → `globalThis.SDKWORK_RUNTIME_ENV` |
-| Download catalog | Backend-owned: application runtime settings `downloads` + linked Deployments catalog (`/app/v3/api/system/app/runtime`, `/app/v3/api/downloads/catalog/{key}`); bundled `public/config/downloads.config.json` only as last-resort fallback ([`DOWNLOAD_CONFIG.md`](DOWNLOAD_CONFIG.md)) |
+| Download catalog | Backend-owned: application runtime settings `downloads` + linked published download config (`/app/v3/api/system/app/runtime`, `/app/v3/api/downloads/config/{key}`), both in the `downloads.config.json` structure; bundled `public/config/downloads.config.json` only as last-resort fallback ([`DOWNLOAD_CONFIG.md`](DOWNLOAD_CONFIG.md)) |
 | Access token | `vite.config.ts` embeds the selected profile's public `SDKWORK_ACCESS_TOKEN` through `@sdkwork/iam-credential-entry/vite` (OEM-anchor checked) |
 | Dev server | Vite on `127.0.0.1:5192`, serve-only runtime-env middleware |
 
