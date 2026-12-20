@@ -34,6 +34,7 @@ coverage/
 # content (SDKWORK_WORKSPACE_SPEC.md section 1).
 .aistudio/
 apps/*/.aistudio/
+.screenshots/
 
 
 # OS noise

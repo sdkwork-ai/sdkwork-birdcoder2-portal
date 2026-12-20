@@ -12,6 +12,8 @@
     "dev": "pnpm dev:pc",
     "dev:pc": "pnpm --filter @sdkwork/birdcoder2-portal-pc dev",
     "dev:pc:cloud": "pnpm --filter @sdkwork/birdcoder2-portal-pc dev:cloud",
+    "prod": "node tools/portal-online-dev.mjs --deployment-profile cloud --environment production",
+    "stop": "node tools/portal-online-dev.mjs --stop",
     "build": "pnpm build:pc:prod",
     "build:pc:dev": "node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment dev",
     "build:pc:dev:cloud": "node ../sdkwork-specs/tools/build-browser-client.mjs --root . --architecture pc --environment dev --deployment-profile cloud",

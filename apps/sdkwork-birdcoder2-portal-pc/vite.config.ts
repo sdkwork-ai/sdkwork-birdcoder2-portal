@@ -21,9 +21,77 @@ import { resolveViteEnvironment } from '../../../sdkwork-specs/tools/vite-runtim
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 const dependencyRoot = path.resolve(appRoot, '..', '..', '..');
+const repositoryRoot = path.resolve(appRoot, '..', '..');
 
 /** The document `index.html` loads before `/src/main.tsx`. */
 const RUNTIME_ENV_DOCUMENT_PATH = '/runtime-env.js';
+
+/** The cloud browser runtime document SDK base keys (browser-cloud-api-base.mjs). */
+const CLOUD_SDK_BASE_URL_KEYS = [
+  'appApiBaseUrl',
+  'backendApiBaseUrl',
+  'driveAppApiBaseUrl',
+  'appbaseAppApiBaseUrl',
+  'deployAppApiBaseUrl',
+  'openApiBaseUrl',
+  'sdkBaseUrl',
+] as const;
+
+/** Dev-server fan-out carrier set by `pnpm prod --same-origin-fanout`. */
+const DEV_API_PROXY_TARGET_ENV = 'SDKWORK_DEV_API_PROXY_TARGET';
+const DEV_API_PROXY_PREFIXES = [
+  '/app/v3/api',
+  '/backend/v3/api',
+  '/v1',
+  '/healthz',
+  '/readyz',
+  '/livez',
+];
+
+/** Throw unless the value is an absolute, credential-free HTTP(S) origin. */
+function normalizeDevApiProxyTarget(raw: string): string {
+  const value = raw.trim();
+  if (!value) return '';
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(`${DEV_API_PROXY_TARGET_ENV} must be an absolute HTTP(S) origin.`);
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+    || parsed.username !== ''
+    || parsed.password !== ''
+    || parsed.pathname !== '/'
+    || parsed.search !== ''
+    || parsed.hash !== ''
+  ) {
+    throw new Error(
+      `${DEV_API_PROXY_TARGET_ENV} must be an absolute HTTP(S) origin without credentials, path, query, or fragment.`,
+    );
+  }
+  return parsed.origin;
+}
+
+/**
+ * Vite-side fan-out for `pnpm prod --same-origin-fanout`
+ * (APP_ONLINE_DEV_SPEC.md section 2). Without the carrier the dev server keeps
+ * its existing behavior: no Vite proxy, because ``pnpm dev`` and
+ * ``pnpm dev:cloud`` run through the development ingress that owns fan-out.
+ */
+function createDevApiProxy(): Record<string, { target: string; changeOrigin: boolean; secure: boolean }> | undefined {
+  const target = normalizeDevApiProxyTarget(String(process.env[DEV_API_PROXY_TARGET_ENV] ?? ''));
+  if (!target) {
+    return undefined;
+  }
+  const secure = target.startsWith('https:');
+  return Object.fromEntries(
+    DEV_API_PROXY_PREFIXES.map((prefix) => [
+      prefix,
+      { target, changeOrigin: true, secure },
+    ]),
+  );
+}
 
 /**
  * Read the deploy-time runtime document the canonical build runner materialized
@@ -51,11 +119,61 @@ function readMaterializedRuntimeEnvDocument(): Record<string, unknown> {
  * Serve the dev runtime document and emit the deploy-time one
  * (BROWSER_RUNTIME_ENV_SPEC.md sections 2-4, APP_RUNTIME_ENV_SPEC.md section 6).
  */
-function portalRuntimeEnvDocumentPlugin(profileId: string, deploymentProfile: string): PluginOption {
+function buildOnlineDevEdgeRuntimeEnvDocument(edgeOrigin: string): Record<string, unknown> {
+  const sourcePath = path.join(appRoot, 'etc', 'browser', 'runtime-env.cloud.production.json');
+  const document = JSON.parse(readFileSync(sourcePath, 'utf8')) as Record<string, unknown>;
+  if (
+    document.environment !== 'production'
+    || document.deploymentProfile !== 'cloud'
+    || document.profileId !== 'cloud.production'
+    || document.runtimeTarget !== 'browser'
+  ) {
+    throw new Error(`${sourcePath} is not the cloud.production browser runtime source.`);
+  }
+  // The online-dev session owns ONE selected edge and mirrors the deployed
+  // cloud client: every SDK base targets that edge directly.
+  for (const key of CLOUD_SDK_BASE_URL_KEYS) {
+    if (document[key] !== undefined) {
+      document[key] = edgeOrigin;
+    }
+  }
+  document.cloudApiBaseUrl = edgeOrigin;
+  document.cloudApiBaseUrls = [edgeOrigin];
+  const oemKey = String(process.env.SDKWORK_ONLINE_DEV_OEM_KEY ?? '').trim();
+  const oemSha = String(process.env.SDKWORK_ONLINE_DEV_OEM_BINDING_SHA256 ?? '').trim();
+  const brandName = String(process.env.SDKWORK_ONLINE_DEV_BRAND_NAME ?? '').trim();
+  if (oemKey) {
+    document.SDKWORK_OEM = oemKey;
+  }
+  if (oemSha) {
+    document.SDKWORK_OEM_BINDING_SHA256 = oemSha;
+  }
+  if (brandName) {
+    document.SDKWORK_BRAND_NAME = brandName;
+  }
+  const oemDomain = String(process.env.SDKWORK_OEM_DOMAIN ?? '').trim();
+  if (oemDomain) {
+    document.SDKWORK_OEM_DOMAIN = oemDomain;
+  }
+  return document;
+}
+
+function portalRuntimeEnvDocumentPlugin(
+  profileId: string,
+  deploymentProfile: string,
+  onlineDevEdgeOrigin: string,
+  onlineDevSameOriginFanout: boolean,
+): PluginOption {
   return createBrowserRuntimeEnvVitePlugin({
     name: 'birdcoder2-portal-pc-runtime-env-document',
     path: RUNTIME_ENV_DOCUMENT_PATH,
     resolveServeDocument: () => {
+      if (onlineDevEdgeOrigin && !onlineDevSameOriginFanout) {
+        const document = buildOnlineDevEdgeRuntimeEnvDocument(onlineDevEdgeOrigin);
+        return buildBrowserRuntimeEnvGlobalScript(
+          buildBrowserRuntimeEnvGlobalBridge(document, { deploymentProfile }),
+        );
+      }
       const document = buildBrowserDevRuntimeEnvDocument({ profileId });
       assertBrowserDevRuntimeEnvDocument(document, { profileId });
       return buildBrowserRuntimeEnvGlobalScript(
@@ -131,6 +249,8 @@ export default defineConfig(({ mode, command }) => {
       ?? mode.split('.')[0]
       ?? 'standalone',
   ).trim();
+  const onlineDevEdgeOrigin = String(process.env.SDKWORK_ONLINE_DEV_API_ORIGIN ?? '').trim();
+  const onlineDevSameOriginFanout = process.env.SDKWORK_ONLINE_DEV_SAME_ORIGIN_FANOUT === 'true';
 
   // The renderer needs the public application access token before login
   // (`APP_ACCESS_TOKEN_SPEC.md` §2.1, `IAM_CREDENTIAL_ENTRY_SPEC.md` §4). The dev server may use
@@ -147,9 +267,13 @@ export default defineConfig(({ mode, command }) => {
       credentialPlugins.push(developmentPlugin as unknown as PluginOption);
     }
   } else {
+    const provisionedAccessToken = String(process.env.SDKWORK_ACCESS_TOKEN ?? '').trim();
+    const onlineDevProductionSession = Boolean(onlineDevEdgeOrigin);
     credentialPlugins.push(
       createSdkworkPublicApplicationAccessTokenVitePlugin({
-        accessToken: readProfileEnvValue(appRoot, mode, 'SDKWORK_ACCESS_TOKEN'),
+        accessToken: onlineDevProductionSession && provisionedAccessToken
+          ? provisionedAccessToken
+          : readProfileEnvValue(appRoot, mode, 'SDKWORK_ACCESS_TOKEN'),
         applicationId: readOemSurfaceApplicationId(appRoot, mode),
         environment: lifecycleEnvironment,
         profileId: mode,
@@ -161,7 +285,12 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       react(),
       tailwindcss(),
-      portalRuntimeEnvDocumentPlugin(mode, deploymentProfile),
+      portalRuntimeEnvDocumentPlugin(
+        mode,
+        deploymentProfile,
+        onlineDevEdgeOrigin,
+        onlineDevSameOriginFanout,
+      ),
       ...credentialPlugins,
     ],
     // React must exist exactly once in the browser bundle. Hooks read the dispatcher that
@@ -179,12 +308,27 @@ export default defineConfig(({ mode, command }) => {
       host: '127.0.0.1',
       port: 5192,
       strictPort: true,
+      proxy: createDevApiProxy(),
       // Workspace packages are source-linked, so Vite serves files outside the app root.
       fs: { allow: [appRoot, dependencyRoot] },
       // Generated build output is never served by the dev server. Watching it crashes the
       // dev server with EBUSY on Windows when a concurrent `pnpm build:pc:*` writes the same
       // emitted asset the watcher is holding open.
-      watch: { ignored: ['**/dist/**'] },
+      // Atomic writes from editors/agents create short-lived `*.tmpdir`
+      // directories and rename siblings (`*.tmp`, `*.TMP`); watching a locked
+      // sibling throws EBUSY on Windows and kills the dev server, so the
+      // watcher only follows real sources.
+      watch: {
+        ignored: [
+          '**/dist/**',
+          '**/*.tmpdir/**',
+          '**/*.tmp',
+          '**/*.TMP',
+          '**/*~RF*',
+          '**/~$*',
+          '**/.*.swp',
+        ],
+      },
     },
     build: {
       outDir: resolveBrowserDistOutDir(lifecycleEnvironment, deploymentProfile),
