@@ -56,3 +56,11 @@ temp/
 *.temp
 *.pem
 *.key
+
+# ---- auto-audited: local artifacts that must never be committed ----
+*.p12
+*.pfx
+*.keystore
+.next/
+build/
+target/
