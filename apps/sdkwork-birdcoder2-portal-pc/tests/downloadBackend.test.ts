@@ -1,5 +1,6 @@
 import { beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   buildRuntimeEnvironment,
   getDownloadCatalog,
@@ -129,7 +130,7 @@ test('the application runtime pointer resolves the linked portal download config
       });
     }
     if (url.endsWith('/downloads/config/birdcoder-portal')) {
-      return jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT });
+      return jsonResponse({ code: 0, data: { item: DOWNLOAD_CONFIG_DOCUMENT } });
     }
     return jsonResponse({}, 404);
   });
@@ -189,7 +190,7 @@ test('the configured catalog key is the fallback when the runtime settings are u
   const { fetchImpl, calls } = fetchRecorder((url) => {
     if (url.includes('/system/app/runtime')) return jsonResponse({}, 400);
     if (url.endsWith('/downloads/config/sdkwork-birdcoder2-portal-pc')) {
-      return jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT });
+      return jsonResponse({ code: 0, data: { item: DOWNLOAD_CONFIG_DOCUMENT } });
     }
     return jsonResponse({}, 404);
   });
@@ -207,6 +208,87 @@ test('the configured catalog key is the fallback when the runtime settings are u
   assert.equal(calls[1]?.url, `${APP_API}/downloads/config/sdkwork-birdcoder2-portal-pc`);
 });
 
+test('the published config is read from data.item, never from a flattened data payload', async () => {
+  // API_SPEC.md section 15.1.2: a single-resource payload MUST live under `data.item`.
+  const flattened = fetchRecorder(() =>
+    jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT }),
+  );
+  const rejected = await loadDownloadBackendCatalog({
+    appApiBaseUrl: APP_API,
+    catalogKey: 'birdcoder-portal',
+    fetchImpl: flattened.fetchImpl,
+  });
+  assert.equal(rejected?.catalog.source, 'empty');
+  assert.ok(
+    rejected?.issues.some((issue) => issue.message.includes('data.item')),
+    'a flattened data payload is reported instead of silently accepted',
+  );
+
+  const enveloped = fetchRecorder(() =>
+    jsonResponse({ code: 0, traceId: '0195f2a0-7c44-7b2e-9f3a-2a6f5d8e91ab', data: { item: DOWNLOAD_CONFIG_DOCUMENT } }),
+  );
+  const accepted = await loadDownloadBackendCatalog({
+    appApiBaseUrl: APP_API,
+    catalogKey: 'birdcoder-portal',
+    fetchImpl: enveloped.fetchImpl,
+  });
+  assert.equal(accepted?.catalog.source, 'backend');
+  assert.equal(accepted?.catalog.artifacts.length, 3);
+});
+
+test('the backend document keys match the bundled downloads.config.json structure', async () => {
+  const bundledUrl = new URL(
+    '../../../apps/sdkwork-birdcoder2-portal-pc/public/config/downloads.config.json',
+    import.meta.url,
+  );
+  const bundled = JSON.parse(readFileSync(bundledUrl, 'utf8')) as Record<string, unknown>;
+  const bundledArtifacts = bundled.artifacts as Array<Record<string, unknown>>;
+
+  const artifactKeys = new Set(bundledArtifacts.flatMap((artifact) => Object.keys(artifact)));
+  const releaseKeys = new Set(Object.keys(bundled.release as Record<string, unknown>));
+
+  assert.deepEqual(new Set(Object.keys(bundled)), new Set(['schemaVersion', 'release', 'artifacts']));
+  assert.deepEqual(releaseKeys, new Set(['version', 'channel', 'releasedAt', 'downloadBaseUrl']));
+
+  // The bundled document authors no `url`: an installer address is derived from
+  // `release.downloadBaseUrl` plus `pkgName`. `url` is therefore the only optional artifact field,
+  // and the backend document must use exactly the bundled keys plus that one.
+  assert.equal(
+    bundledArtifacts.some((artifact) => 'url' in artifact),
+    false,
+    'the bundled document derives installer addresses; it authors no url',
+  );
+  assert.deepEqual(
+    artifactKeys,
+    new Set([
+      'id',
+      'os',
+      'arch',
+      'format',
+      'pkgName',
+      'sha256',
+      'deliveryType',
+      'deviceForm',
+      'installChannel',
+      'qrUrl',
+    ]),
+  );
+
+  const acceptedArtifactKeys = new Set([...artifactKeys, 'url']);
+  // The backend cannot introduce a field the portal normalizer does not know.
+  for (const artifact of DOWNLOAD_CONFIG_DOCUMENT.artifacts) {
+    for (const key of Object.keys(artifact)) {
+      assert.ok(
+        acceptedArtifactKeys.has(key),
+        `backend artifact field "${key}" is not in downloads.config.json`,
+      );
+    }
+  }
+  for (const key of Object.keys(DOWNLOAD_CONFIG_DOCUMENT.release)) {
+    assert.ok(releaseKeys.has(key), `backend release field "${key}" is not in downloads.config.json`);
+  }
+});
+
 test('no backend base URL means the backend loader is not engaged', async () => {
   assert.equal(await loadDownloadBackendCatalog({ appApiBaseUrl: '' }), undefined);
   assert.equal(await loadDownloadBackendCatalog({ appApiBaseUrl: '   ' }), undefined);
@@ -215,7 +297,7 @@ test('no backend base URL means the backend loader is not engaged', async () => 
 test('loadDownloadCatalog prefers the backend config and never fetches the bundled fallback', async () => {
   const { fetchImpl, calls } = fetchRecorder((url) => {
     if (url.endsWith('/downloads/config/sdkwork-birdcoder2-portal-pc')) {
-      return jsonResponse({ code: 0, data: DOWNLOAD_CONFIG_DOCUMENT });
+      return jsonResponse({ code: 0, data: { item: DOWNLOAD_CONFIG_DOCUMENT } });
     }
     if (url.includes('/system/app/runtime')) {
       return jsonResponse({ code: 0, data: { downloads: {} } });

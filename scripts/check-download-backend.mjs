@@ -216,7 +216,14 @@ async function main(argv) {
     const catalogUrl = `${apiBase}${APP_API_PREFIX}/downloads/config/${encodeURIComponent(catalogKey)}`;
     const linked = await getJson(catalogUrl);
     if (!linked.ok) return { ok: false, error: `download catalog "${catalogKey}" is unavailable (HTTP ${linked.status})` };
-    const data = linked.body?.data ?? {};
+    // API_SPEC.md section 15.1.2: the single-resource payload is `data.item`.
+    const data = linked.body?.data?.item;
+    if (data === undefined) {
+      return {
+        ok: false,
+        error: `download config "${catalogKey}" response carries no data.item (single-resource envelope)`,
+      };
+    }
     const installers = Array.isArray(data.artifacts) ? data.artifacts.length : 0;
     const shapeOk = isPortalDownloadConfig(data);
     return {

@@ -40,28 +40,40 @@ catalog is published only when every source failed. Normalization issues are rep
 
 ## 2. One document structure: `downloads.config.json`
 
-Both backend routes return the **same structure as `config/downloads.config.json`** — the portal's
-existing `DownloadConfigDocument` (`schemaVersion: 1`, `release`, `artifacts[]`). The portal no
-longer maps a second, Deployments-shaped document in the browser; it hands every backend response
-to the single `normalizeDownloadConfig()` implementation (the same one that normalizes the
-bundled fallback).
+Both backend routes deliver the **same document as `config/downloads.config.json`** — the portal's
+`DownloadConfigDocument` (`schemaVersion: 1`, `release`, `artifacts[]`). The portal no longer maps a
+second, Deployments-shaped document in the browser; it hands every backend response to the single
+`normalizeDownloadConfig()` implementation (the same one that normalizes the bundled fallback).
+
+The transport follows `API_SPEC.md` §15.1: the response is a `SdkWorkApiResponse`
+(`{ code: 0, data, traceId }`), and because the published configuration is a single-resource payload
+the document sits at **`data.item`** (§15.1.2) — never flattened under `data`. The reader rejects a
+flattened payload and reports it as a download configuration issue, so a backend that silently
+changes the envelope fails visibly instead of rendering an empty download page.
 
 The application runtime `downloads` value (and therefore what the Application Center stores) is
 either:
 
 - **a pointer** — `{ "catalogKey": "sdkwork-birdcoder2-portal-pc" }`. The key resolves through
-  `GET /app/v3/api/downloads/config/{catalogKey}`, which returns the portal document structure.
+  `GET /app/v3/api/downloads/config/{catalogKey}`, which returns the portal document at `data.item`.
 - **the portal document** — `{ "schemaVersion": 1, "release": { ... }, "artifacts": [ ... ] }`,
   documented below. It is accepted unchanged, with `source: 'backend'`.
 
 The Deployments app-api owns the catalog → portal document projection
 (`GET /app/v3/api/downloads/config/{catalogKey}`, operation `downloadConfig.public.retrieve`):
 `product.version/channel` → `release`, every card action → one artifact (`id`, `os`, `arch`,
-`format`, `pkgName`, `sha256`, `url`, `deliveryType`). `harmonyos` maps to `harmonyos_pc` on a
+`format`, `pkgName`, `sha256`, `deliveryType`, plus an explicit `url` when the installer has one).
+`harmonyos` maps to `harmonyos_pc` on a
 desktop card and `harmonyos_mobile` on a mobile card; a `generic` action inside a `mini-program`
 card becomes the `miniprogram` QR entry (`deliveryType: "qr"`, `installChannel: "qr"`, `qrUrl`).
 Container/helm surfaces and disabled installers are omitted. The Deployments catalog remains the
 single installer authority.
+
+Field optionality is part of that contract and is pinned by
+[`tests/downloadBackend.test.ts`](../tests/downloadBackend.test.ts): the artifact key set is exactly
+the bundled document's keys plus `url`. The bundled document authors **no** `url` — it derives the
+address from `release.downloadBaseUrl` + `pkgName` — so `url` is the only optional field and the
+backend omits it when an installer has no explicit href.
 
 ## 3. Operator flow (CloudRouter admin Application Center)
 

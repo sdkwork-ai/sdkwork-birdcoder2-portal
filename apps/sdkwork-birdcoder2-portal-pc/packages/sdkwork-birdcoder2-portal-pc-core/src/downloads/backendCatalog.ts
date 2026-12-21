@@ -104,6 +104,19 @@ function readEnvelopeData(payload: unknown): unknown {
   return payload;
 }
 
+/**
+ * Reads a single-resource envelope payload.
+ *
+ * `API_SPEC.md` §15.1.2 makes `data.item` the mandatory location of a single-resource payload;
+ * the published download config is such a payload, so a flattened `data` is not accepted. The
+ * document inside `data.item` is the portal's `downloads.config.json` structure.
+ */
+function readEnvelopeItem(payload: unknown): unknown {
+  const data = readEnvelopeData(payload);
+  if (!isRecord(data)) return undefined;
+  return 'item' in data ? data.item : undefined;
+}
+
 async function fetchJson(
   fetchImpl: typeof fetch,
   url: string,
@@ -154,7 +167,8 @@ export async function fetchApplicationRuntimeDownloads(
 /**
  * Fetches the portal-shaped download configuration of one published catalog.
  *
- * The response is the same `downloads.config.json` structure the portal normalizes locally
+ * The response is a `SdkWorkApiResponse` (`{ code, data: { item }, traceId }`) whose `data.item`
+ * is the same `downloads.config.json` structure the portal normalizes locally
  * (`release` + `artifacts`); the backend owns the mapping from the Deployments catalog model.
  */
 export async function fetchPublishedDownloadConfig(
@@ -171,7 +185,13 @@ export async function fetchPublishedDownloadConfig(
     `${origin}${DOWNLOAD_APP_API_PREFIX}${DOWNLOAD_CONFIG_PATH}${encodeURIComponent(catalogKey)}`,
     options.timeoutMs ?? DOWNLOAD_BACKEND_TIMEOUT_MS,
   );
-  return readEnvelopeData(payload);
+  const item = readEnvelopeItem(payload);
+  if (item === undefined) {
+    throw new Error(
+      'download config response carries no data.item (API_SPEC section 15.1.2 single-resource envelope)',
+    );
+  }
+  return item;
 }
 
 /**
