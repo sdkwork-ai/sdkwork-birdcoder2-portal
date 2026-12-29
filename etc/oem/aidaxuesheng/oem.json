@@ -75,8 +75,8 @@
   },
   "surfaces": {
     "sdkwork-birdcoder2-portal-pc": {
-      "deployApplicationId": "390912788911886336",
-      "deployApplicationUuid": "66971456-03b4-49e2-9eff-fe9a83a07904"
+      "deployApplicationId": "396337608621297664",
+      "deployApplicationUuid": "3e37bfbe-43c0-45f3-9c64-ebbfb9578209"
     }
   },
   "tokens": {
@@ -86,7 +86,7 @@
     "ownershipScope": "TENANT"
   },
   "repository": {
-    "deployApplicationId": "390913005920980992",
-    "deployApplicationUuid": "7e8a57f1-24a1-494f-b2d5-b1575112d066"
+    "deployApplicationId": "396337495089876992",
+    "deployApplicationUuid": "0856a9a3-bb3f-4e4e-b6f5-2db083ad7f96"
   }
 }
