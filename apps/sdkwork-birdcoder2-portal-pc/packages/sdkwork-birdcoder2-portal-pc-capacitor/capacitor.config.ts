@@ -1,5 +1,5 @@
 export default {
-  appId: 'com.birdcoder.pc.mobile',
+  appId: 'com.sdkwork.birdcoder2portal.pc',
   appName: 'Birdcoder',
   webDir: '../../dist',
   bundledWebRuntime: false,

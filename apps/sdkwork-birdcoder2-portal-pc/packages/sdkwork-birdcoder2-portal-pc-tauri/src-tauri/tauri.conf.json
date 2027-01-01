@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Birdcoder",
   "version": "1.8.0",
-  "identifier": "com.birdcoder.pc",
+  "identifier": "com.sdkwork.birdcoder2portal.pc",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:3000",
