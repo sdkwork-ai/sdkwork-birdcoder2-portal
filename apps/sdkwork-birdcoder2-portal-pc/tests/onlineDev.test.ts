@@ -67,6 +67,15 @@ test('the cloud.production profile declares the OEM edge and its allow-list', as
   );
 });
 
+test('the selected OEM surface public token is verified before the renderer starts', async () => {
+  const launcher = await loadLauncher();
+  assert.doesNotThrow(() => launcher.assertOemPublicApplicationToken('birdcoder.com'));
+  assert.throws(
+    () => launcher.assertOemPublicApplicationToken('missing-oem.example'),
+    /does not resolve|not declared|no OEM binding/u,
+  );
+});
+
 test('cloud-style is the default: the local document targets the deployed edge', async () => {
   const launcher = await loadLauncher();
   const profileEnv = launcher.readOnlineProfileEnv(repoRoot);

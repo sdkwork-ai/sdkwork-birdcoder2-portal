@@ -40,7 +40,12 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import {
+  assertApplicationAccessToken,
+  isApplicationAccessTokenPendingAppId,
+} from '../../sdkwork-specs/tools/app-access-token.mjs';
 import { resolveSelectedOem } from '../../sdkwork-specs/tools/oem-binding.mjs';
+import { assertOemSurfaceConfigFile } from '../../sdkwork-specs/tools/oem-surface-config.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -771,12 +776,11 @@ function terminateChildren(children) {
 /* OEM build context and entrypoint                                           */
 /* -------------------------------------------------------------------------- */
 
-function prepareOemContext(oemDomain, check) {
+function prepareOemContext(oemDomain) {
   const toolPath = path.resolve(REPO_ROOT, '..', 'sdkwork-specs', 'tools', 'oem-build-context.mjs');
-  const args = [toolPath, '--root', REPO_ROOT, '--oem-domain', oemDomain];
-  if (check) {
-    args.push('--check');
-  }
+  // Online dev verifies the already materialized carrier set. It is a
+  // development surface and must never rewrite tracked canonical carriers.
+  const args = [toolPath, '--root', REPO_ROOT, '--oem-domain', oemDomain, '--check'];
   const result = spawnSync(process.execPath, args, {
     cwd: REPO_ROOT,
     encoding: 'utf8',
@@ -786,13 +790,47 @@ function prepareOemContext(oemDomain, check) {
   if (result.status !== 0) {
     const detail = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
     fail(
-      `${check ? 'the OEM build context for' : 'preparing the OEM build context for'} ${oemDomain} failed`
+      `the OEM build context for ${oemDomain} failed`
       + `${detail ? `:\n${detail}` : '.'}`
-      + (check
-        ? `\nRun \`node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain ${oemDomain}\` first.`
-        : ''),
+      + `\nRun \`node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain ${oemDomain}\` first.`,
     );
   }
+}
+
+/** Validate the PC surface's own public application token before serving it. */
+export function assertOemPublicApplicationToken(oemDomain) {
+  const surfaceId = 'sdkwork-birdcoder2-portal-pc';
+  const selectedOem = resolveSelectedOem({ rootDir: REPO_ROOT, domain: oemDomain, env: {} });
+  if (!selectedOem) {
+    fail(`no OEM binding resolves for ${oemDomain}.`);
+  }
+  const appId = trim(selectedOem.binding?.surfaces?.[surfaceId]?.deployApplicationId);
+  if (!appId || isApplicationAccessTokenPendingAppId(appId)) {
+    fail(`OEM ${selectedOem.key} has no provisioned deploy application anchor for ${surfaceId}.`);
+  }
+  const verified = assertOemSurfaceConfigFile({
+    rootDir: REPO_ROOT,
+    domain: oemDomain,
+    surfaceId,
+    profileId: ONLINE_PROFILE_ID,
+    format: 'vite',
+  });
+  const token = trim(parseEnvFile(verified.filePath).SDKWORK_ACCESS_TOKEN);
+  if (!token) {
+    fail(`OEM surface config ${verified.filePath} is missing SDKWORK_ACCESS_TOKEN.`);
+  }
+  const environmentBinding = selectedOem.binding?.environments?.[ONLINE_ENVIRONMENT] ?? {};
+  const organizationId = trim(environmentBinding.organizationId ?? '0') || '0';
+  assertApplicationAccessToken(token, {
+    appId,
+    tenantId: trim(environmentBinding.tenantId),
+    organizationId,
+    environment: ONLINE_ENVIRONMENT,
+    deploymentProfile: ONLINE_DEPLOYMENT_PROFILE,
+    runtimeTarget: 'browser',
+    loginScope: organizationId === '0' ? 'TENANT' : 'ORGANIZATION',
+    ownershipScope: trim(selectedOem.binding?.tokens?.ownershipScope) || 'TENANT',
+  });
 }
 
 function printHelp() {
@@ -839,9 +877,10 @@ async function main(argv) {
     );
   }
 
-  // Dry-run verifies the materialized context without writing; a real session
-  // materializes the selected domain's context first (OEM_DEPLOYMENT_SPEC).
-  prepareOemContext(oemDomain, options['dry-run']);
+  // Both dry-run and a real session verify the domain-selected context in
+  // place. A development command never rewrites canonical carriers.
+  prepareOemContext(oemDomain);
+  assertOemPublicApplicationToken(oemDomain);
 
   const profileEnv = readOnlineProfileEnv();
   const recordedDomain = trim(profileEnv.SDKWORK_OEM_DOMAIN).toLowerCase();
