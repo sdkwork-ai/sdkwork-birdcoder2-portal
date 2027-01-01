@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../generated/providerBaseUrls.generated.ts";
 import { OemConfig } from './oem';
 import { SupportedLocale } from './preferences';
 
@@ -261,8 +262,8 @@ export function getSocialChannels(
       id: 'x',
       region: 'global',
       handle: `@${slug}_dev`,
-      qrUrl: `https://x.com/${slug}_dev`,
-      externalUrl: `https://x.com/${slug}_dev`,
+      qrUrl: `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/${slug}_dev`,
+      externalUrl: `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/${slug}_dev`,
       accentColor: '#0F172A',
       labels: {
         en: {
@@ -291,8 +292,8 @@ export function getSocialChannels(
       id: 'facebook',
       region: 'global',
       handle: `fb.com/${slug}`,
-      qrUrl: `https://www.facebook.com/${slug}`,
-      externalUrl: `https://www.facebook.com/${slug}`,
+      qrUrl: `${PROVIDER_BASE_URLS.FACEBOOK_PROFILE_BASE}/${slug}`,
+      externalUrl: `${PROVIDER_BASE_URLS.FACEBOOK_PROFILE_BASE}/${slug}`,
       accentColor: '#1877F2',
       labels: {
         en: {
